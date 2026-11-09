@@ -1,0 +1,88 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Background}
+
+Introduce the research context and explain why the topic matters.
+
+Die IAA 2026 hat gezeigt, dass sich die Entwicklung von autonomen Fahrsystemen immer mehr auf maschinelles Lernen stützt und dass sich die Entwicklung in Richtung softwaredefinierter Systeme bewegt.
+
+Wenige HPC anstelle von mehreren ECU, software wird zentralisiert, sensor fusion spielt immer wichtigere Rolle genauso wie machine learning. 
+
+Multimodale Input daten, kameras, lidars, radars, ultraschallsensoren, gps, inertiale messsysteme müssen verarbeitet werden und fusioniert werden, um eine zuverlässige Wahrnehmung der Umgebung zu ermöglichen.
+
+AUsgestaltung fusionierung schwierig, da die Daten unterschiedliche Eigenschaften haben, z.B. Rate, Auflösung, Reichweite, Genauigkeit, und unterschiedliche Stärken und Schwächen haben.
+
+Auf diesen fusionierungen müssen autonome systeme entwickelt werden, die in der Lage sind, die Umgebung zuverlässig zu erkennen und darauf zu reagieren. Dies erfordert eine große Menge an Daten, um die Systeme zu trainieren und zu testen.
+
+Die Entwicklung von autonomen Fahrsystemen ist stark datengetrieben, da die Systeme auf großen Mengen an Daten trainiert werden müssen, um zuverlässig zu funktionieren.
+
+Ein großes Problem: Unmengen Daten werden gesammelt, müssen strukturiert und analysiert werden, und eventuell für machine learning gelabelt werden.
+
+AUfgenomme Fahrdaten werden im ADAS Bereich für Resimulationen und real simulationen ausgewertet, um die qualität von adas systemeen evaluieren zu können. 
+Hierbei beschränkt sich der Datensatz an szenarios meist auf die szenarien, in der die software thresholds des fahrzeugs in der realwelt/simulation getriggert wurden. 
+Nun ist es aber so, dass für die entwicklung von adas systemen auch szenen relevant sind, die nicht zwangsläufig von software detektiert werden, aber dennoch für die sicherheit relevant sind.
+Und da für bestimmte Testszenarien auch nur bestimmte Szenen relevant sind, müssen diese erstmal gefunden werden und auf struktuierter weise gespeichert werden.
+Bei einem sumpf and kilobytes an Aufnahmen ist es schwer, die relevanten Szenen zu finden.
+
+Es stellt sich die Frage, wie man interessante Szenen findet, wann sie interessant/significant sind, um extreme Ereignisse zu erkennen, die für die Sicherheit relevant sind. 
+Wenn Daten unstruktuiert gespeichert werden, ohne jegliche Metadaten, ist es schwer, die Daten zu querien, zu vergleichen und ähnliche Szenen zu finden.
+
+
+Hätte man Metadaten oder eine Art Repräsentation für die aufgenommenen Fahrten, die die kerninformation der Szene zusammenfasst, erlaube diese es uns, die Daten zu vergleichen und ähnliche Szenen zu finden.
+
+Neben dem finden von interessanten Szenen für die Analyse und evaluierung von Adas systemen spielen die aufgezeichneten Fahrdaten auch eine wichtige Rolle für die Entwicklung von Machine Learning Algorithmen.
+
+Da perception Algorithmen auf maschinellem Lernen basieren, ist es entscheidend, dass die Trainingsdaten eine ausreichende Vielfalt an Szenarien abdecken, um eine robuste Leistung zu gewährleisten.
+
+Beim Truckfahren ist ein Großteil der Aufnahmen jedoch auf der rechten Spur auf der Autobahn, machine learning funktioniert schlecht auf unbalanced datasets.
+Metadaten erlaube es uns auch, gezielt zu labeln. Es stellt sich nämlich die Frage welche label strategie man vornimmt, denn wenn man einfach alles labelt, ist es sehr aufwendig und teuer. Wenn man aber gezielt labelt kann, und besonders szenen finden und labeln kann, die in bisherigen simulationen oder real world szenarien  Probleme bereitet haben,
+erlaubt die die qualität von machine learning algorithmen drastisch zu verbessern.
+
+Um die Fahraufnahmen für Machine Learning Algorthmen nutzbar zu machen, müssen diese erstmal gelabelt werden. Das Labeln ist sehr aufwendig und teuer, da es manuell durchgeführt werden muss. 
+
+Die Labels sind gerade wichtig, das sie ML modellen ein starkes Signal geben, in welche Richtung sich die outputs ihrere modelle verschieben müssen, um die Gewichte ihrer internen Netzwerke anzupassen und dabei relevanten Features zu lernen. 
+Dabei sind die Initialgewichte zu Beginn random initialisiert und werden dann über einen sehr aufwändigen Trainingsprozess, der je nach größe des modells komplexer wird, trainiert.
+Daher ist es wichtig, eine effiziente Labelstrategie zu entwickeln
+
+Wo labeln wir und wie kann ich die wenigen labels die ich habe optimal nutzen.
+
+Repräsentation als Lösung beider Probleme:
+- Finden von interessanten Szenen für die Analyse und Evaluierung von ADAS Systemen
+- Representation als initialisierung für Machine Learning Algorithmen
+
+
+Der Fokus dieser arbeit liegt darauf, diese repräsentationen zu lernen von multimodalen Inputdaten ohne manuelle annotations.
+
+Ein Vorteil der Representation als initialisierung für Machine Learning Algorithmen ist dass es in der Forschung bereits viele benchmarks gibt, die es erlauben, die Qualität der Repräsentation zu evaluieren.
+Darum fokussiert sich diese Arbeit auf die Evaluation der Repräsentation als initialisierung für Machine Learning Algorithmen, und betrachtet die Evaluation der Repräsentation für das Finden von interessanten Szenen als zukünftige Arbeit.
+
+\section{Problem Statement}
+Define the specific problem addressed by this thesis.
+
+Datenproblem, labeleffizient trainieren
+
+Daten strukturiert speichern, Metadaten, um interessante Szenen zu finden, die für die Sicherheit relevant sind.
+
+\section{Research Questions}
+List the main research question and supporting questions.
+
+Wie können representatioenn für verkehrszenen entwickelt werden, die es ermöglichen, interessante Szenen zu finden und zu labeln, um die Qualität von machine learning Algorithmen zu verbessern?
+
+Auf einzelenen Snapshots(spatial) sowie auf zeitlich begrenzten zeitraum(temporal)
+
+\section{Objectives}
+Describe the overall objective and measurable specific objectives.
+
+Labeleffizient trainieren: SOTA quality mit weniger labeln:  gleiche qualität bei 80%- 70% webiger daten
+
+\section{Contributions}
+Summarize the expected academic, practical, or technical contributions.
+
+spatial
+temporal
+jepa
+sigreg regularization
+
+\section{Thesis Structure}
+Briefly describe the contents of each chapter. For example, the methodology is presented in \cref{ch:methodology}, followed by the results in \cref{ch:results}.

@@ -1,0 +1,74 @@
+\section{Methodology: BEV-JEPA}\label{sec:method}
+% Describe the FINAL design here; the path to it (ablations, failures) goes to Ch. 5/6.
+% Writing window: Dec--Jan. Keep a decision log during development so this writes itself.
+
+
+\section{Masking Strategies}\label{sec:masking}
+\begin{itemize}
+    \item \textbf{Block masking} divides the spatial grid into coarse blocks
+          and selects a fraction for masking. The coarse block mask is
+          expanded to the full resolution. Block masking produces contiguous
+          hidden regions that require the predictor to reconstruct coherent
+          spatial structure rather than interpolating individual cells.
+    % FIX 6: precise explanation of shared masking
+    \item \textbf{Shared masking} applies the same spatial mask to all input
+          modalities. Because both modalities lose the same spatial regions,
+          the predictor cannot recover masked content from the complementary
+          modality at those positions.
+    \item \textbf{Independent masking} samples separate masks for each
+          modality. The predictor can use visible cells from one modality to
+          inform predictions at locations masked in the other.
+    \item \textbf{Modality dropout} hides an entire modality for a given
+          sample while the other remains fully visible. This forces the
+          representation to be informative even when one sensor is absent.
+    \item \textbf{Occupancy-aware masking} uses the LiDAR occupancy map to
+          distinguish non-empty blocks (containing objects or structure) from
+          empty blocks. A fixed masking ratio is applied to each group
+          independently. This ensures that a controlled fraction of
+          object-containing regions is always masked, regardless of scene
+          sparsity.
+    \item In practice, masking modes and their sampling probabilities can be
+          configured per training run and sampled independently for each
+          element in a batch.
+\end{itemize}
+
+
+\subsection{Overview}\label{sec:method-overview}
+% Figure: full architecture (frozen input encoders -> masking -> BEV encoder -> predictor -> loss;
+% target path). Show what is frozen / trainable and how the loss flows.
+
+\subsection{Camera depth pretraining }
+\subsection{Multimodal BEV Backbone}\label{sec:method-backbone}
+% BEVFusion: frozen Swin-T + LSS (camera BEV, 80ch) and sparse 3D conv (LiDAR BEV, 256ch),
+% 180x180 grid, 0.6 m cells; trainable BEV encoder (ConvFuser + SECOND + SECONDFPN, 512ch).
+
+\subsection{Spatial Masking}\label{sec:method-spatial-masking}
+% Location (after input encoders, before BEV encoder), block size (8x8 = 4.8 m vs. 3x3 ...),
+% ratio, selection strategy (uniform vs. occupancy-aware: ~80% of uniform blocks hit empty space).
+% Mask token vs. hard zero.
+
+\subsection{Preventing Information Leakage}\label{sec:method-leakage}
+% Problem: conv receptive field carries unmasked information into masked positions
+% (two paths: predictor = intended, encoder = leak). Solution actually used
+% (e.g. masked/sparse conv as in CNN-JEPA, re-masking after each layer, disjoint targets).
+
+\subsection{Context and Target Encoders}\label{sec:method-encoders}
+% Shared encoder vs. EMA target; disjoint vs. asymmetric inputs.
+
+\subsection{Predictor}\label{sec:method-predictor}
+% Conv predictor, mask indicator channel / mask token; with vs. without predictor.
+
+\subsection{Anti-Collapse Regularisation and Projection}\label{sec:method-regularisation}
+% SIGReg modes (pooled / within-sample / cross-sample; batch-size issue at B=8), VICReg alternative,
+% projector 512->128 + BatchNorm (bottleneck vs. information loss).
+
+\subsection{Training Objective}\label{sec:method-loss}
+% L = (1-lambda) * L_pred (masked positions only; MSE vs. cosine) + lambda * L_reg.
+
+\subsection{Spatio-Temporal Extension}\label{sec:method-temporal}
+% MAIN GOAL. Multi-frame BEV input (sweeps/keyframes), ego-motion compensation / alignment of BEV maps,
+% temporal masking: interpolation (frame in between) vs. forecasting (next frame), tube masking
+% over BEV x time, temporal encoder/predictor design, computational cost.
+
+\subsection{Implementation Details}\label{sec:method-impl}
+% Framework (mmdetection3d?), hardware, training time, hyperparameters -> full table in appendix.

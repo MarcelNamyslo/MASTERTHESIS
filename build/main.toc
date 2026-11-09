@@ -1,0 +1,98 @@
+\contentsline {chapter}{Abstract}{i}{chapter*.2}%
+\contentsline {chapter}{Acknowledgments}{ii}{chapter*.3}%
+\contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Background}{1}{section.1.1}%
+\contentsline {paragraph}{Why software-defined vehicles matter.}{1}{section*.7}%
+\contentsline {paragraph}{Industry urgency and Daimler Truck.}{1}{section*.8}%
+\contentsline {paragraph}{Multimodal perception and sensor fusion.}{2}{section*.9}%
+\contentsline {paragraph}{The data problem in ADAS development.}{2}{section*.10}%
+\contentsline {paragraph}{Trucking: monotony and rare events.}{2}{section*.11}%
+\contentsline {paragraph}{The labeling dilemma.}{3}{section*.12}%
+\contentsline {paragraph}{Representations as a path forward.}{3}{section*.13}%
+\contentsline {section}{\numberline {1.2}Problem Statement}{4}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Research Questions}{4}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Objectives}{5}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Contributions}{5}{section.1.5}%
+\contentsline {section}{\numberline {1.6}Thesis Structure}{5}{section.1.6}%
+\contentsline {chapter}{\numberline {2}Fundamentals}{6}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Learning signals and supervision}{6}{section.2.1}%
+\contentsline {paragraph}{Learning Signals}{6}{section*.14}%
+\contentsline {paragraph}{Supervised Learning}{7}{section*.15}%
+\contentsline {paragraph}{Self-Supervised Learning}{7}{section*.17}%
+\contentsline {section}{\numberline {2.2}Representation Learning}{9}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Representation Collapse}{11}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Self-Supervised Learning Families}{14}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Objective-Based Perspective}{15}{subsection.2.4.1}%
+\contentsline {paragraph}{Generative Methoden or reconstructive methods}{15}{section*.20}%
+\contentsline {paragraph}{Kontrastive Methoden}{15}{section*.21}%
+\contentsline {paragraph}{Nicht-kontrastive Methoden}{16}{section*.22}%
+\contentsline {paragraph}{Predictive representation methods}{16}{section*.23}%
+\contentsline {paragraph}{Grenzen dieser Einteilung}{17}{section*.24}%
+\contentsline {subsection}{\numberline {2.4.2}Architektonische Einteilung}{17}{subsection.2.4.2}%
+\contentsline {paragraph}{(a) Joint-Embedding Architektur}{17}{section*.25}%
+\contentsline {paragraph}{(b) Generative Architektur}{18}{section*.26}%
+\contentsline {paragraph}{(c) Joint-Embedding Predictive Architektur (JEPA)}{18}{section*.27}%
+\contentsline {section}{\numberline {2.5}Joint-Embedding Predictive Architecture}{20}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}General JEPA Formulation}{20}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Context and Target Branches}{21}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Latent-Space Prediction}{23}{subsection.2.5.3}%
+\contentsline {subsection}{\numberline {2.5.4}Masking}{24}{subsection.2.5.4}%
+\contentsline {subsection}{\numberline {2.5.5}Stop-Gradient, EMA, and Regularisation}{25}{subsection.2.5.5}%
+\contentsline {section}{\numberline {2.6}Multi-Sensor Bird's-Eye-View Representation}{27}{section.2.6}%
+\contentsline {section}{\numberline {2.7}Neural Network Components}{29}{section.2.7}%
+\contentsline {subsection}{\numberline {2.7.1}Feature Maps and Channels}{31}{subsection.2.7.1}%
+\contentsline {subsection}{\numberline {2.7.2}Convolutions}{34}{subsection.2.7.2}%
+\contentsline {subsection}{\numberline {2.7.3}Self-Attention and Transformers}{35}{subsection.2.7.3}%
+\contentsline {subsection}{\numberline {2.7.4}Activation Functions}{35}{subsection.2.7.4}%
+\contentsline {subsection}{\numberline {2.7.5}Normalisation}{36}{subsection.2.7.5}%
+\contentsline {subsection}{\numberline {2.7.6}Backbones, Necks, and Heads}{36}{subsection.2.7.6}%
+\contentsline {section}{\numberline {2.8}Sensor-Specific Encoders}{39}{section.2.8}%
+\contentsline {subsection}{\numberline {2.8.1}Image Encoders}{39}{subsection.2.8.1}%
+\contentsline {subsection}{\numberline {2.8.2}Swin Transformer}{41}{subsection.2.8.2}%
+\contentsline {subsection}{\numberline {2.8.3}Alternative Image Encoders}{42}{subsection.2.8.3}%
+\contentsline {subsection}{\numberline {2.8.4}LiDAR Point Clouds}{43}{subsection.2.8.4}%
+\contentsline {subsection}{\numberline {2.8.5}Voxelisation}{44}{subsection.2.8.5}%
+\contentsline {subsection}{\numberline {2.8.6}Sparse Voxel Encoders}{46}{subsection.2.8.6}%
+\contentsline {subsection}{\numberline {2.8.7}Alternative LiDAR Representations}{47}{subsection.2.8.7}%
+\contentsline {section}{\numberline {2.9}Prediction Objectives}{48}{section.2.9}%
+\contentsline {section}{\numberline {2.10}Representation Collapse and SIGReg, vicrec, variance and covariance, stop grad and ema }{49}{section.2.10}%
+\contentsline {chapter}{\numberline {3}Previous Work}{50}{chapter.3}%
+\contentsline {subsection}{\numberline {3.0.1}JEPA for Images}{50}{subsection.3.0.1}%
+\contentsline {subsection}{\numberline {3.0.2}Temporal JEPA}{50}{subsection.3.0.2}%
+\contentsline {subsection}{\numberline {3.0.3}JEPA for Autonomous Driving}{50}{subsection.3.0.3}%
+\contentsline {subsection}{\numberline {3.0.4}Multi-Sensor BEV Perception and World Models}{50}{subsection.3.0.4}%
+\contentsline {subsection}{\numberline {3.0.5}Comparative Analysis}{50}{subsection.3.0.5}%
+\contentsline {subsection}{\numberline {3.0.6}Research Gap}{50}{subsection.3.0.6}%
+\contentsline {section}{\numberline {3.1}Methodology: BEV-JEPA}{51}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Masking Strategies}{51}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Overview}{52}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Camera depth pretraining }{52}{subsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.2.3}Multimodal BEV Backbone}{52}{subsection.3.2.3}%
+\contentsline {subsection}{\numberline {3.2.4}Spatial Masking}{52}{subsection.3.2.4}%
+\contentsline {subsection}{\numberline {3.2.5}Preventing Information Leakage}{52}{subsection.3.2.5}%
+\contentsline {subsection}{\numberline {3.2.6}Context and Target Encoders}{52}{subsection.3.2.6}%
+\contentsline {subsection}{\numberline {3.2.7}Predictor}{52}{subsection.3.2.7}%
+\contentsline {subsection}{\numberline {3.2.8}Anti-Collapse Regularisation and Projection}{52}{subsection.3.2.8}%
+\contentsline {subsection}{\numberline {3.2.9}Training Objective}{52}{subsection.3.2.9}%
+\contentsline {subsection}{\numberline {3.2.10}Spatio-Temporal Extension}{52}{subsection.3.2.10}%
+\contentsline {subsection}{\numberline {3.2.11}Implementation Details}{52}{subsection.3.2.11}%
+\contentsline {section}{\numberline {3.3}Evaluation}{53}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Measuring representation quality}{53}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Experimental Setup}{53}{subsection.3.4.1}%
+\contentsline {subsubsection}{Dataset}{53}{section*.30}%
+\contentsline {subsubsection}{Evaluation Protocols}{53}{section*.31}%
+\contentsline {subsubsection}{Metrics}{53}{section*.32}%
+\contentsline {subsubsection}{Baselines}{53}{section*.33}%
+\contentsline {subsection}{\numberline {3.4.2}Spatial BEV-JEPA}{53}{subsection.3.4.2}%
+\contentsline {subsection}{\numberline {3.4.3}Spatio-Temporal BEV-JEPA}{53}{subsection.3.4.3}%
+\contentsline {subsection}{\numberline {3.4.4}Label Efficiency}{53}{subsection.3.4.4}%
+\contentsline {subsection}{\numberline {3.4.5}Qualitative Analysis}{53}{subsection.3.4.5}%
+\contentsline {section}{\numberline {3.5}Discussion}{54}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Interpretation of Results}{54}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}Limitations}{54}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Lessons Learned}{54}{subsection.3.5.3}%
+\contentsline {section}{\numberline {3.6}Conclusion and Outlook}{55}{section.3.6}%
+\contentsline {subsection}{\numberline {3.6.1}Summary}{55}{subsection.3.6.1}%
+\contentsline {subsection}{\numberline {3.6.2}Outlook}{55}{subsection.3.6.2}%
+\contentsline {chapter}{\numberline {A}Supplementary Material}{56}{appendix.A}%
+\contentsline {chapter}{References}{57}{appendix*.34}%

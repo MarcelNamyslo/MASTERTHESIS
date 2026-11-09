@@ -1,0 +1,72 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% Compile with: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{ifthen}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=apa,sorting=nyt]{biblatex}
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\usepackage{caption}
+\onehalfspacing
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+% Compact bullet lists: slightly smaller text and reduced vertical spacing.
+\setlist[itemize]{before=\small, noitemsep, topsep=0.25em, parsep=0pt, partopsep=0pt}
+
+\newboolean{english}
+\setboolean{english}{true}
+
+\title{Thesis Title}
+\author{Author Name}
+\date{\today}
+
+\begin{document}
+\pagenumbering{roman}
+
+\include{sections/titlepage}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Write a concise summary of the research problem, methodology, key findings, and contribution. Replace this placeholder before submission.
+
+\chapter*{Acknowledgments}
+\addcontentsline{toc}{chapter}{Acknowledgments}
+Acknowledge people, organizations, and funding sources that supported the thesis.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+
+\include{sections/1_Introduction_v2}
+\include{sections/2_Fundamentals_v3}
+\include{sections/3_Previous_Work}
+\include{sections/4_Methodology}
+\include{sections/5_Evaluation}
+\include{sections/6_Discussion}
+\include{sections/7_Conclusion}
+
+\appendix
+\include{appendices/appendix-a}
+
+% Include the current bibliography entries until chapter citations are added.
+\nocite{*}
+\printbibliography[heading=bibintoc,title={References}]
+
+\end{document}

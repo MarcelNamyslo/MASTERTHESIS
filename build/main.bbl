@@ -1,0 +1,167 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nyt/apasortcite//global/global/global}
+    \entry{example2020}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=fc28afc38463fc50015fe72243a7efd9}{%
+           family={Author},
+           familyi={A\bibinitperiod},
+           given={Example},
+           giveni={E\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {City}%
+      }
+      \list{publisher}{1}{%
+        {Academic Press}%
+      }
+      \strng{namehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{fullhash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{fullhashraw}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{bibnamehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authorbibnamehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authornamehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authorfullhash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authorfullhashraw}{fc28afc38463fc50015fe72243a7efd9}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \true{uniqueprimaryauthor}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Example Research Methods}
+      \field{year}{2020}
+      \true{nocite}
+    \endentry
+    \entry{example2022}{article}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=8b287813d20b3b4a1d67a5fda299b50b}{%
+           family={Researcher},
+           familyi={R\bibinitperiod},
+           given={Example},
+           giveni={E\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{fullhash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{fullhashraw}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{bibnamehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authorbibnamehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authornamehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authorfullhash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authorfullhashraw}{8b287813d20b3b4a1d67a5fda299b50b}
+      \field{sortinit}{R}
+      \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \true{uniqueprimaryauthor}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of Example Studies}
+      \field{number}{2}
+      \field{title}{An Example Article for Your Literature Review}
+      \field{volume}{10}
+      \field{year}{2022}
+      \true{nocite}
+      \field{pages}{1\bibrangedash 20}
+      \range{pages}{20}
+      \verb{doi}
+      \verb 10.0000/example
+      \endverb
+    \endentry
+  \enddatalist
+  \datalist[entry]{nyt/global//global/global/global}
+    \entry{example2020}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=fc28afc38463fc50015fe72243a7efd9}{%
+           family={Author},
+           familyi={A\bibinitperiod},
+           given={Example},
+           giveni={E\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {City}%
+      }
+      \list{publisher}{1}{%
+        {Academic Press}%
+      }
+      \strng{namehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{fullhash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{fullhashraw}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{bibnamehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authorbibnamehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authornamehash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authorfullhash}{fc28afc38463fc50015fe72243a7efd9}
+      \strng{authorfullhashraw}{fc28afc38463fc50015fe72243a7efd9}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \true{uniqueprimaryauthor}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Example Research Methods}
+      \field{year}{2020}
+      \true{nocite}
+    \endentry
+    \entry{example2022}{article}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=8b287813d20b3b4a1d67a5fda299b50b}{%
+           family={Researcher},
+           familyi={R\bibinitperiod},
+           given={Example},
+           giveni={E\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{fullhash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{fullhashraw}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{bibnamehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authorbibnamehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authornamehash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authorfullhash}{8b287813d20b3b4a1d67a5fda299b50b}
+      \strng{authorfullhashraw}{8b287813d20b3b4a1d67a5fda299b50b}
+      \field{sortinit}{R}
+      \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \true{uniqueprimaryauthor}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of Example Studies}
+      \field{number}{2}
+      \field{title}{An Example Article for Your Literature Review}
+      \field{volume}{10}
+      \field{year}{2022}
+      \true{nocite}
+      \field{pages}{1\bibrangedash 20}
+      \range{pages}{20}
+      \verb{doi}
+      \verb 10.0000/example
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

@@ -1,0 +1,35 @@
+\chapter{Previous Work}\label{sec:previous-work}
+% Structure: group papers, then compare along design axes (your comparison tables!), end with the gap.
+% Writing window: October (together with the background).
+
+\subsection{JEPA for Images}\label{sec:rw-image}
+% I-JEPA: ViT, multi-block masking (4 targets, 15-20% each), tokens removed, EMA, L2 in latent space.
+% CNN-JEPA: ResNet-50 with masked/sparse conv (re-zero after every layer), mask token,
+%           3x depthwise-separable conv predictor, no projector.
+% LeJEPA: no masking, augmented views, SIGReg, no predictor/EMA/stop-grad, one hyperparameter.
+
+\subsection{Temporal JEPA}\label{sec:rw-temporal}
+% V-JEPA (2): 3D tubelets, spatio-temporal tube masking (~90%), 3D-RoPE,
+% V-JEPA 2-AC as action-conditioned world model.
+
+\subsection{JEPA for Autonomous Driving}\label{sec:rw-ad}
+% AD-L-JEPA: LiDAR, mask defined on BEV grid, points removed before encoder (disjoint context/target),
+%            separate ratios for empty/non-empty cells, cosine loss, VICReg per sample, fine-tuning eval.
+% AD-LiST-JEPA: spatio-temporal LiDAR, future BEV embeddings, occupancy completion & forecasting.
+% Le MuMo JEPA: multimodal fusion tokens, SIGReg > VICReg for multimodal fusion.
+
+\subsection{Multi-Sensor BEV Perception and World Models}\label{sec:rw-bev}
+% BEVFusion: camera (Swin-T, LSS) + LiDAR (sparse conv) -> ConvFuser -> SECOND/FPN -> TransFusion head.
+% BEVFusion4D: LiDAR-guided view transformer + temporal deformable alignment.
+% BEVWorld: unified BEV latent space as world state.
+
+\subsection{Comparative Analysis}\label{sec:rw-comparison}
+% Tables (already prepared in kick-off deck, slides 46/75/82/84):
+%   Encoder | masking location | masking type | ratio | leakage protection | predictor |
+%   target encoder | regularisation (+ where) | projector | loss | modality | evaluation protocol
+% Discuss the design axes in text; don't just show the table.
+
+\subsection{Research Gap}\label{sec:gap}
+% Spatio-temporal JEPA for camera(+LiDAR) automotive scenes is sparse compared to LiDAR-only;
+% no JEPA in a fused multimodal BEV space; anti-collapse strategies hardly compared systematically.
+% -> leads directly to the RQs in Sec. \ref{sec:rq}.

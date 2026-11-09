@@ -1,0 +1,19 @@
+[0] Config.pm:329> INFO - This is Biber 2.22
+[0] Config.pm:332> INFO - Logfile is 'C:\work\THESIS\build\main.blg'
+[101] biber-MSWIN64:342> INFO - === 
+[139] Biber.pm:421> INFO - Reading 'C:\work\THESIS\build\main.bcf'
+[274] Biber.pm:999> INFO - Using all citekeys in bib section 0
+[296] Biber.pm:4487> INFO - Processing section 0
+[308] Biber.pm:4680> INFO - Looking for bibtex file 'references.bib' for section 0
+[356] bibtex.pm:1713> INFO - LaTeX decoding ...
+[366] bibtex.pm:1519> INFO - Found BibTeX data source 'references.bib'
+[418] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[418] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[418] Biber.pm:4307> INFO - Sorting list 'nyt/apasortcite//global/global/global' of type 'entry' with template 'nyt' and locale 'en-US'
+[419] Biber.pm:4313> INFO - No sort tailoring available for locale 'en-US'
+[427] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[428] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[428] Biber.pm:4307> INFO - Sorting list 'nyt/global//global/global/global' of type 'entry' with template 'nyt' and locale 'en-US'
+[428] Biber.pm:4313> INFO - No sort tailoring available for locale 'en-US'
+[431] bbl.pm:676> INFO - Writing 'C:\work\THESIS\build\main.bbl' with encoding 'UTF-8'
+[434] bbl.pm:779> INFO - Output to C:\work\THESIS\build\main.bbl

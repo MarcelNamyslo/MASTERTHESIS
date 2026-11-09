@@ -1,0 +1,49 @@
+\section{Evaluation}\label{sec:evaluation}
+% Every results subsection should answer one RQ.
+\section{Measuring representation quality}\label{sec:evaluation-concepts}
+\begin{itemize}
+    \item \textbf{Downstream evaluation} measures whether pretrained
+          representations improve a task-specific model. Standard 3D detection
+          metrics include mean average precision (mAP) and the nuScenes
+          detection score (NDS).
+    \item A \textbf{linear probe} fits a linear classifier or regressor on
+          frozen representations. High linear-probe performance indicates that
+          useful task information is linearly accessible without updating the
+          encoder.
+    \item \textbf{Effective rank} measures the number of effectively used
+          dimensions in the feature covariance spectrum. A low effective rank
+          relative to the feature dimension indicates dimensional collapse.
+    \item The thesis distinguishes between encoder features (the BEV
+          backbone output), predicted features (the predictor output at hidden
+          cells), projected features (the optional projector output), global
+          embeddings (the pooling head output), and final detector outputs.
+\end{itemize}
+
+\subsection{Experimental Setup}\label{sec:setup}
+\subsubsection{Dataset}
+% nuScenes: 1000 scenes, 6 cameras, 1 LiDAR, 5 radars; 2 Hz keyframe annotations; splits used.
+\subsubsection{Evaluation Protocols}
+% Frozen encoder + head, fine-tuning, linear probing; label budgets 1% / 10% / 100%.
+\subsubsection{Metrics}
+% Detection: mAP, NDS (+ mATE, mASE, mAOE, mAVE, mAAE -- mAVE relevant for dynamics!).
+% BEV segmentation: mIoU. Representation diagnostics: effective rank, feature variance.
+\subsubsection{Baselines}
+% Random frozen BEV encoder, official BEVFusion (supervised), from scratch,
+% ImageNet-pretrained, existing JEPA variant.
+% (see ablation table, kick-off slide 3: official_bev / random_bev / jepa_frozen / jepa_unfrozen ...)
+
+\subsection{Spatial BEV-JEPA}\label{sec:results-spatial}   % -> RQ1
+% Initial results (mAP 0.115 < random frozen 0.161, rank ~160 but diffuse features) as a starting point.
+% Ablations: masking strategy & block size | leakage fix | EMA vs. shared | predictor |
+% regularisation mode | projector dim. One table per axis or one large ablation table.
+
+\subsection{Spatio-Temporal BEV-JEPA}\label{sec:results-temporal} % -> RQ2
+% Spatial vs. spatio-temporal on the same protocol; interpolation vs. forecasting; number of frames.
+% Look particularly at mAVE (velocity) and motion-related metrics.
+
+\subsection{Label Efficiency}\label{sec:results-label-eff} % -> RQ3
+% Performance vs. label fraction curves for all pretraining variants.
+
+\subsection{Qualitative Analysis}\label{sec:results-qualitative}
+% Feature visualisations: L2 magnitude heatmaps, PCA->RGB, t-SNE/UMAP, cosine similarity maps
+% (random vs. supervised vs. JEPA, block size 8x8 vs. 3x3).

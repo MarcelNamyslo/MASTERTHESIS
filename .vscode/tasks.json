@@ -1,0 +1,21 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build thesis PDF",
+            "type": "shell",
+            "command": "pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build main.tex; biber --input-directory build --output-directory build main; pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build main.tex; pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build main.tex",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Clean thesis build",
+            "type": "shell",
+            "command": "if (Test-Path build) { Remove-Item build -Recurse -Force }",
+            "problemMatcher": []
+        }
+    ]
+}

@@ -1,0 +1,3070 @@
+\chapter{Fundamentals}\label{sec:fundamentals}
+
+
+This chapter introduces the concepts required to understand the proposed
+BEVFusion-JEPA pretraining method. It begins with the learning setup and
+motivation, describes representation learning and self-supervised learning
+ families, then introduces multi-sensor BEV representation, the JEPA
+framework, prediction objectives, and collapse prevention.
+
+
+
+
+\section{Learning signals and supervision}\label{sec:learning-signals}
+
+\paragraph{Learning Signals}
+\begin{itemize}
+      \item a learning signal is any information that
+          indicates how the current representation or prediction should change
+          in order to become more useful for the intended objective.
+            \item Provides the connection between the observed data, the desired
+                  behaviour of the model and the parameter updates which are performed during
+                  optimisation.
+            \item In this sense, a learning signal represents an incentive for the
+                  model to solve its task. It rewards some changes in the model's
+                  predictions or representations and penalises others according to a predefined function.
+            \item A learning signal can describe an error, a similarity, a preference,
+                  a constraint, or a structural relationship in the data. It therefore
+                  does not have to be derived from explicit human annotation and can be desgined from the data itself.
+            \item The quality of a learning signal depends on whether it is informative
+                  for the desired task, sufficiently precise to guide optimisation, and
+                  aligned with the properties that the learned representation should
+                  preserve.
+            \item In representation learning the signal determines which information is
+                  reinforced, which variation is ignored, and which shortcuts the model
+                  may learn.
+            \item Whether the task actually solved by the model corresponds to the task
+                  it is intended to solve depends strongly on the design of the learning
+                  signal, the model architecture, and their interaction. Even a model
+                  trained with a formally correct objective can learn an unintended
+                  shortcut if the objective or architecture permits it.
+            \item In practice, a learning signal is often expressed through an objective
+                  function that compares a model output with a target or evaluates a
+          desired property of the representation.
+\end{itemize}
+
+\paragraph{Supervised Learning}
+\begin{itemize}
+            \item Supervised Learning ist konkrete Form eines Learning Signal
+            \item Paare aus input und label geben vor, welches ergebniss das Modell erzeugen soll
+            \item Annotation repräsentiert also die gewünschte Modellaufgabe.
+            \item Modell erzeugt eine Prediction. Eine Loss Function vergleicht diese Prediction mit dem Label.
+                  Der resultierende Fehler steuert die Parameterupdates.
+            \item modell lernt also to map inputs to outputs by optimising a loss function that
+                  measures the discrepancy between predictions and targets.
+            \item Loss funktion kann verschieden aufgebaut sein, Klassisch als MSE $(y_pred - y_true)^2$ oder bei vektoren richtungs basiert (cos loss)
+            \item The choice of the loss function determines which discrepancies are
+                  treated as important and therefore shapes the learning signal. For
+                  prediction and target vectors $\hat{\mathbf{y}},\mathbf{y}\in
+                  \mathbb{R}^{d}$, mean squared error (MSE) penalises the squared
+                  Euclidean difference:
+                  \begin{equation}
+                  \mathcal{L}_{\mathrm{MSE}}
+                  =
+                  \frac{1}{d}\sum_{j=1}^{d}
+                  \left(\hat{y}_j-y_j\right)^2.
+                  \end{equation}
+                  In contrast, cosine distance measures the angular discrepancy between
+                  the two vectors:
+                  \begin{equation}
+                  \mathcal{L}_{\mathrm{cos}}
+                  =
+                  1-
+                  \frac{\hat{\mathbf{y}}^{\mathsf{T}}\mathbf{y}}
+                  {\lVert\hat{\mathbf{y}}\rVert_2
+                  \lVert\mathbf{y}\rVert_2}.
+                  \end{equation}
+                  It is therefore less sensitive to differences in magnitude and focuses
+                  primarily on the directional alignment of the representations.
+            \item The principle behind reducing this loss is that an ML model consists of a chain of derivable functions. In deep learning there are layers, which consistes of nodes, which then again consits of activation functions which produce an output.
+            \item These functions can be nudged into reducing the loss by adjusting the parameters of each function in the chain. 
+            \item This is typically achieved through gradient-based optimisation, where the gradient of the loss with respect to each parameter indicates how to change that parameter to reduce the loss.
+            \item The chain of moving the input through the network until the output, computing the loss and computing the derivations wr. to the loss back through the network functions until the input is back propagation
+            \item \begin{figure}[htbp]
+                        \centering
+                        \includegraphics[width=\textwidth]{images/GDC.png}
+                        \caption{}
+                        \label{fig:gradient-descent}
+                  \end{figure}
+            \item In advanced driver-assistance systems, labels sind often 3D bounding
+                  boxes, segmentations oder 2d karten segmentation.
+            \item are expensive to produce at scale.
+            \item motiviert ohne explizite labels zu lernen und stattdessen implizite learn signale zu erzeugen.
+            \item Dieses implizite signal engineering liegt in den daten selbst
+\end{itemize}
+
+\paragraph{Self-Supervised Learning}
+\begin{itemize}
+            \item \textbf{Self-supervised learning}: 
+            \item Self-Supervised Learning erzeugt das Learning Signal aus der Struktur der Daten selbst statt externe händisch kreierte Labels zu verwenden.
+            \item Aus den Daten heraus werden targets oder auch constraints konstruiert
+            \item Bekanntestes Beispiel: Inputs maskieren, model fehlende information vorhersagen lassen
+            \item Welche SSL Formen es gibt kommt später in Kapitel 2.6
+            \item Beide Ansätze, supervised und unsupervised erzeugen ein Learning Signal, sie unterscheiden sich  darin, woher dieses Signal stammt.
+           
+            \item wie kann datenstruktur als quelle des signals sein? möögliche ideen hier:
+                  \item räumlich benachbarte Regionen stehen miteinander in Beziehung
+                  \item verschiedene Ansichten enthalten gemeinsame Information
+                  \item zeitlich benachbarte Frames weisen konsistente Strukturen auf
+                  \item ein Teil der Repräsentation kann aus sichtbaren oder alternativen Informationen vorhergesagt werden,
+                  \item semantisch relevante Features sollten bestimmte statistische Eigenschaften besitzen.
+            
+            \item Die Hoffnung die man bei SSL hat ist, dass das Model semantische und 
+            sttrukturelle informationen aus den Daten lernt und wesenttliche eigenschaften kodieren kann
+
+            \item wie stehen sl UND sll zu einander?:
+                  \item SSL alleinstehend nicht in der Lage für ML typische tasks
+                  \item GLeichzeitig ist bei SL das Modell zu Beginn mit random gewichten initialisiert 
+                  \item SSL kann als Vorstufe oder Ergänzung zu Supervised Learning betrachtet werden. 
+                  \item siehe Bild drunter
+                  \item Self-supervised pretraining complements supervised learning by producing transferable representations for downstream tasks
+                  \item Ersätzt nicht downstream task training
+                  \item Sondern gibt eine "günstige" start initialisierung.
+
+\end{itemize}
+
+\begin{figure}[htbp]
+      \centering
+      \includegraphics[width=\textwidth]{images/02_SSL.png}
+      \caption{}
+      \label{fig:self-supervised-learning}
+\end{figure}
+
+
+
+\section{Representation Learning}\label{sec:representation}
+\begin{itemize}
+    \item Frage zuerst: in section davor ging es darum wie modelle  von daten lernen
+           Und woher das learning signal kommt. 
+    \item In representations Learning ist es nicht Wie lernt ein Modell? Sondern
+      welche Form der gelernte output haben soll
+    \item ein classifier mapt zum beispiel inputs auf klassenwahrscheinlichkeiten.
+    \item oder ein predictor gibt eine diskrete zahl aus
+    \item SSL erlaubt ohne explizite Labels zu trainieren, aber was gibt es aus?
+    \item Bei den drei Typen (also classifier, predictor, SSL) muss das Modell die 
+            Input-Daten in ein Format komprimieren, das die gewünschte information enthält.
+    \item  Bei representation learning ist diese komprimierung als explizietes objective formuliert
+    
+    \item jetzt erklären was eine representation ist:
+    \item a representation is a mapping $z = f_\theta(x)$ that transforms a high-dimensional observation $x$ into a 
+          compact latent vector $z \in \mathbb{R}^d$. 
+    \item The encoder $f_\theta$ is trained such that the geometric structure 
+          of the latent space reflects meaningful relationships in the data: similar inputs 
+          map to nearby vectors, and dissimilar inputs are separated.
+    \item[]%
+\begin{center}
+    \includegraphics[width=0.5\textwidth]{images/embedding_representation.png}
+\end{center}
+      \item jetzt stellt sich die frage wie eine representation selbst aussieht, also
+            ein embeddings als höherdimensionaler vector erklären
+      \item Konkret hat eine Representation die Form eines reellwertigen Vektors
+             wobei jede Dimension ein gelerntes Feature des Inputs kodiert. 
+             Für eine $d$-dimensionale Representation wird jeder Input $x$ auf einen Punkt in $\mathbb{R}^d$ gemappt. 
+             Die räumliche Anordnung dieser Punkte kodiert Ähnlichkeit: Inputs die semantische oder strukturelle Eigenschaften teilen clustern zusammen, 
+             während unrelated Inputs auseinandergedrückt werden.
+      \item[]%
+      \item Wichtig zuletzt: Verdeutlichen dass man in der ML Welt sehr oft zwischen latenten space und input space unterscheidet und dies eine rießen AUswirkung
+            auf die architektur und das training hat. Beispeilsweise kann man zwei Bilder direkt in der Input ebene vergleichen, in dem man beispeilsweise pixelweise die EUklidishe distanz bestimmt, 
+            Gleichzeitig kann man aber auch die latente representation bestimmen, in dem man auf dem reelllen Zahlenvektor die Euklidishche distanz bestimmt
+\begin{center}
+    \includegraphics[width=0.5\textwidth]{images/embedding.png}
+\end{center}
+
+      \item ALs nächstes erklären warum man nicht einfach im input space bleibt/mit ihm arbeitet und weshalb man eine representation lernen will:
+      \item Rohe sensor observations sind unpassend für trainingstasks aus diesen drei gründen:
+      \item 1. First, they are high-dimensional: a single camera image contains millions of pixel values, most of which are redundant. 
+      \item 2. Second, they contain irrelevant variation. So changes in lighting, weather, 
+       or sensor noise alter the observation without changing the underlying scene content. 
+      \item 3. Third, raw inputs lack the structure needed for efficient generalization: 
+       a linear classifier cannot separate object categories directly in pixel space.
+      \item Das beste beispiel für representation learning sind autoencoder, hier dann autoencoder erklären
+      \item A learned representation addresses each of these issues. It reduces dimensionality, discards irrelevant variation
+      and organizes the latent space so that task-relevant distinctions become linearly separable.
+      \item Autoencoder bestehen aus zwei Komponenten,
+            einem Encoder $f_\theta$ und einem Decoder $g_\phi$.
+      \item[]%
+       \begin{center}
+    \includegraphics[width=0.5\textwidth]{images/autoencoder.png}
+\end{center}
+      \item Erkläre den sinn/zweck von autoencodern: 
+      \item The encoder compresses the input into a low-dimensional latent representation, and the decoder reconstructs the original input from this representation. 
+      \item The model is trained to minimise the reconstruction error, encouraging the encoder to capture the most salient features of the data.
+      \item Autoencoders can be used for dimensionality reduction, anomaly detection, and as a pretraining step for other tasks.
+      \item Dabei kommt das trainingssignal dadruch dass man vorher weiß wie der input aussieht und man das dann mit der ausgabe des outputs encoder
+      vergleichen kann und den loss ermitteln kann. Dies als trainingssignal geht dann wiederum durch den decoder bis hin zum
+      Encoder und passt die gewichte an.
+      \item Eine wichtige EIgenschaft von autoencoder ist dass die abfolge von aufeinandervfolgenden schichten ein bottleneck darstellt und die dimension der representation 
+            kleiner ist als die dimension des inputs/outputs. 
+      Dadurch wird das Modell gezwungen, die wichtigsten informationen zu lernen und nicht einfach den input zu kopieren, und gleichzeitig unrelevanten informationen zu entfernen.
+      \item Um einen Input encoder zu trainieren der dann die latente representation erstellt braucht man nicht zwangsläufig
+      den decoder um einen Signal zu erhalten.
+      \item Andere Ansätze wie contrastive learning oder predictive learning erzeugen das trainingssignal direkt aus der representation und dem input selbst, 
+      ohne dass ein decoder benötigt wird. SIehe spätere section 26
+      \item Als nächstes die in der literatur wichtigen genannten eigenschaften von representations erklären:  Linear separability, Invariance, Equivariance, Transferability, Non Collapse
+      \item Jetzt Bezug zu uns und ADAS/Fahrszenarien:
+    \item A good BEV representation should encode geometry (distances, object
+          extents), semantics (object categories, scene context), and when
+          temporal data is available, dynamics (motion, interaction).
+    \item Ist nicht einfach die qualität von Representations zu evaluieren
+    \item grundsätzlich kann man sie extrinsically through downstream
+          task performance or linear-probe accuracy evaluieren
+    \item oder intrinsically through measures such as effective rank.
+    \item Dann den context zu foundation models und foundation models selbst erklären 
+    \item erklären und welche rolle representation learning in foundation models spielt
+    \item In the foundation-model paradigm, a representation encoder is
+          pretrained on unlabelled data and then fine-tuned for specific
+          downstream tasks with fewer labels.
+    \item The key advantage is label efficiency. Annotating 3D bounding boxes or semantic maps for driving data is expensive and time-consuming.
+           If the encoder already captures geometry, semantics, and dynamics from pretraining, fine-tuning requires far fewer annotated samples to reach competitive performance.
+    \item This paradigm motivates the architectures explored in this thesis.
+          JEPA treats the representation $z$ as the explicit training objective during pretraining, 
+          and the quality of $z$ directly determines downstream task performance.
+\end{itemize}
+
+\section{Representation Collapse}\label{sec:collapse-definition}
+
+\begin{itemize}
+
+    \item A learned representation is useful only if it preserves
+          information that distinguishes relevantly different inputs.
+      
+    \item \textbf{Representation collapse} occurs when the encoder
+          removes too much of this information and maps different inputs
+          to representations that are identical or insufficiently diverse.
+
+    \item wie kann das passieren??? Erklärung folgt: 
+    \item Grundlegend für das lernen von modellen ist die ANwendung von Gradient descent um modell parameter upzudaten
+    
+    \item Gradient-based optimisation follows the steepest descent
+          direction of the loss landscape. 
+
+     \item The model does not guarantee to seek the most useful solution, but it guarantees to seek the solution that reduces
+          the loss most efficiently with respect to the current gradient. 
+      \item In practice this means the model follows the path of least
+          resistance.
+
+    \item In supervised learning, the target is external to the
+          model. This means that labels are fixed reference points which the model
+          cannot influence. 
+    \item The only way to reduce the loss is to
+          produce predictions that match these targets more closely.
+
+    \item If target = Input then same constraint holds for any self-supervised method whose
+          target is the raw input signal itself. 
+          
+    \item For example when reconstructing
+          a masked image patch or predicting the next token in a
+          sequence, the model cannot change the target. 
+     \item The target is given by the data and remains outside
+          the model's control, so the optimisation pressure points
+          toward useful representations.
+      
+     \item In self-supervised learning, no external labels constrain
+          the solution. The learning signal is derived from the data
+          itself and the model has more freedom in how it satisfies
+          its objective. 
+
+     \item So this additional freedom is what makes
+          self-supervised methods susceptible to collapse. The loss
+          landscape may contain trivial solutions that a supervised
+          loss would not admit.
+      
+      \item How collapse occurs depends a lot on the architecture and the
+          objective, the all have in common though that reducing a loss
+          can be achieved in various ways.
+      
+      \item Easy example: If you try seperate a population and your discrimnatior is just telling the model to put similar objects into the same representation space,
+            for example you want to seprerate fruit images from each other, then putting all into the same singular representation is a trivial solution that minimises the loss, as apples and appples are 
+            recognized as same, same for two banana pictures, but the model has not learned to separate apples from bananas. Therefore this needs a better objective or better regularization.
+
+%     \item The situation changes fundamentally when both sides of the loss are
+%           produced by learned components of the model. 
+%     \item If model controls both the prediction and the target it can reduce
+%           the loss not only by predicting more accurately but by
+%           simplifying what needs to be predicted. 
+%      \item If both sides converge to the same constant output, the distance between
+%           them is zero for every input. The model has minimised the
+%           loss by eliminating the problem rather than solving it.
+
+    \item Putting all fruit images into the same representation is for the model the path of least resistance. 
+    \item Damit high-dimensional representations es schaffen, die semantische Struktur 
+          der Daten zu erfassen, müsste ein komplexes Optimierungsproblem gelöst werden. 
+     \item Ein konstantes Output zu produzieren ist dagegen trivial.
+     \item Without an explicit constraint or better objective formulation, gradient descent will prefer the
+          trivial solution because it lies in a region of the loss
+          landscape that is easier to reach.
+
+    \item The design challenge is therefore to shape the loss
+          landscape such that the desired behaviour becomes the path of steepest
+          descent, while all trivial solutions are penalised. 
+    \item Intuitivly this means that
+          Learning a good representation must be the easist task the model falls to, and everythin
+          degenerative must be that far unreachable that the model is forced to learn these representations.
+    \item Finally, every
+          undesired shortcut must be made unattractive by the
+          objective, the architecture, or both.
+
+    \item Whether a given SSL method is anfällig to collapse
+          depends on whether its target is fixed or learned.
+          How collapse can happen in the SSL domain is explained when the individual SSL
+          families are introduced in Section~\ref{sec:ssl-families}.
+\end{itemize}
+
+\begin{itemize}
+    \item Several forms of representation collapse are distinguished
+          in the literature.
+
+    \item \textbf{Complete collapse} is the trivial solution in which
+          the encoder maps every input to the same constant vector.
+          The loss is minimised, but the representation carries no
+          information about the
+          input~\cite{jing2022collapse}.
+
+    \item \textbf{Dimensional collapse} is a subtler failure mode.
+          The embedding vectors are not identical, but they span only
+          a low-dimensional subspace of~$\mathbb{R}^d$. The
+          information encoded across feature dimensions is largely
+          redundant~\cite{jing2022collapse}. The model has found a
+          partial shortcut: it encodes some variation but avoids the
+          harder problem of using the full representational capacity.
+
+    \item \textbf{Cluster collapse} occurs in methods that assign
+          inputs to discrete clusters as part of the learning
+          objective. The model maps all inputs to a single cluster
+          with full confidence, producing a trivially uniform
+          assignment~\cite{balestriero2023triad}. This is the
+          clustering analogue of complete collapse: instead of
+          producing a constant embedding vector, the model produces
+          a constant cluster assignment.
+
+    \item \textbf{Modality collapse} arises in multimodal settings
+          where the model learns to rely on only a subset of
+          the available modalities and effectively discards the
+          rest~\cite{javaloy2022mitigating, wang2020makes}. In a
+          camera--LiDAR fusion system, for example, the model may
+          learn to extract all task-relevant information from one
+          sensor while the other branch's representations become
+          uninformative. This failure mode is orthogonal to the
+          forms above: it can occur even when neither branch
+          individually suffers from complete or dimensional collapse.
+
+    \item A well-spread representation uses the full available
+          embedding space and separates semantically distinct inputs
+          across multiple independent dimensions.
+          Figure~\ref{fig:representation-collapse} illustrates the
+          contrast between complete collapse, dimensional collapse,
+          and a healthy embedding geometry.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/representation_collapse.png}
+    \caption{Three configurations of a two-dimensional embedding
+    space. \textbf{Left:} Complete collapse --- all inputs map to the
+    same region regardless of class. \textbf{Centre:} Dimensional
+    collapse --- inputs differ but are confined to a one-dimensional
+    subspace (dashed line). \textbf{Right:} No collapse --- distinct
+    classes occupy separate regions and both dimensions are used.}
+    \label{fig:representation-collapse}
+\end{figure}
+
+\begin{itemize}
+    \item The specific mechanisms used to prevent collapse ---
+          including stop-gradient, EMA target encoders, and explicit
+          regularisation --- are detailed in
+          Section~\ref{sec:collapse-prevention}.
+\end{itemize}
+
+\newpage
+\section{Self-Supervised Learning Families}\label{sec:ssl-families}
+
+\begin{itemize}
+      \item  zwei Perspektiven muss unterschieden werden:
+      \item Was wird optimiert?
+      \item Zum Beispiel Rekonstruktion, Ähnlichkeit oder Vorhersage.
+      \item Wie ist die Architektur aufgebaut?
+      \item Zum Beispiel Joint-Embedding, Generative Architecture oder JEPA.
+      \item Beide Achsen sind wichtig: Das Trainingsobjektiv bestimmt, welche 
+      Informationen die Representation bewahrt; die Architektur bestimmt, wo 
+      der Vergleich stattfindet und welche Komponenten benötigt werden.
+      \item Table XX summarises the mapping.
+\end{itemize}
+
+
+
+\begin{itemize}
+            \item SSL constructs a learning signal from the data rather than from human created labels 
+            \item different SSL families differ in how they construct this learning signal 
+            and how to define the desired relationships between inputs, targets, and learned representations.
+            \item Zentrale Frage ist also wie dieses LErnsignal erzeugt wird?
+            \item Ganz wichtig daraus folgt: design choices entscheiden welche information von der representation preserved wird und welche verworfen werden.
+            \item the biggest challenge is to design the training objective such that it produces a learning signal,
+            which gives the model the incentive to produce representations, which then again are able to capture
+            the desired information.
+
+
+            \item As an intuitiv example, you could supervise train a model to detect cars in images, so in each training step the gt label shows
+            the model how wrong it was in its prediciton, which then gives the model the incentive to change its parameters so that in the next step
+            it will be more likely to detect cars correctly. This is a very direct and strong learning signal.
+            \item Hier die erwartungen klar machen:
+            \begin{itemize}
+            \item       Supervised ist task spezifisch
+            \item       SSL ist task agnostic, es gibt keine labels, die dem model zeigen wie es die gewünschte aufgabe lösen soll.
+                        Vielmehr encodiert representation semantische und strukturelle informationen, die dann downstream für verschiedene tasks genutzt werden können. -> Foudnation models
+            \end{itemize}
+           \item Die entscheidende Herausforderung besteht also darin, ein Trainingsobjektiv zu formulieren,   das auch ohne Labels ein ausreichend starkes Lernsignal erzeugt,
+          welches das Modell dazu bringt, nützliche Representations zu produzieren.
+
+          \item LeCun (hier den link noch einbauen) führt in seinem Paper ``A Path Towards Autonomous Machine Intelligence'' eine Unterscheidung
+          von drei grundlegenden Architekturtypen für SSL ein, die sich darin unterscheiden, was encodiert wird, wo verglichen wird,
+          und  wie das Lernsignal entsteht.
+\end{itemize}
+
+
+
+\subsection{Objective-Based Perspective}\label{sec:ssl-gen-con}
+
+\begin{itemize}
+    \item Die verbreitetste Einteilung in der Literatur unterscheidet SSL-Methoden
+          nach ihrem Trainingsobjektiv in zwei Familien:
+          generative und kontrastive Ansätze~\cite{liu2020ssl}.
+\end{itemize}
+
+\paragraph{Generative Methoden or reconstructive methods}
+\begin{itemize}
+    \item Generative Methoden trainieren ein Modell fehlende oder korrumpierte
+          Eingangsinformation zu rekonstruieren.
+    \item Das Trainingsobjektiv ist dabei im Input-Space definiert
+    \item Das Modell soll die originalen Pixel Tokens oder Signalwerte wiederherstellen.
+    \item Ein typisches Beispiel ist der Masked Autoencoder (MAE)~\cite{he2022mae}:
+          Teile des Bildes werden maskiert, der Encoder verarbeitet die sichtbaren Patches,
+          und ein Decoder rekonstruiert die fehlenden Pixel.
+    \item Lernsignal ist hier der Rekonstruktionsfehler:
+          \[
+              \mathcal{L} = D(\hat{y},\; y)
+          \]
+    \item Da das Modell Pixel rekonstruieren muss,
+          wird es ermutigt, auch low-level Details zu erhalten (Also so was wie Texturen,
+          Beleuchtung, Rauschen.)
+     \item Die resultierenden Representations sind daher oft weniger semantisch
+          und erfordern typischerweise aufwändiges Fine-Tuning
+          auf semantischen Downstream-Tasks~\cite{assran2023ijepa}.
+\end{itemize}
+
+\paragraph{Kontrastive Methoden}
+\begin{itemize}
+    \item Kontrastive Methoden trainieren ein Modell dazu ähnliche Eingaben von
+          unähnlichen zu unterscheiden.
+    \item Zwei augmentierte Views desselben Bildes bilden ein positives Paar
+          und sollen ähnliche Representations erhalten.
+    \item Views verschiedener Bilder bilden negative Paare
+          und sollen in verschiedene Regionen des Representation-Space abgebildet werden.
+    \item Das Lernsignal entsteht hier durch das Zusammenziehen positiver
+          und Auseinanderschieben negativer Paare im Embedding-Space.
+    \item Typische Vertreter sind SimCLR~\cite{chen2020simclr}
+          und MoCo~\cite{he2020moco}.
+    \item Das Modell lernt verschiedene Ansichten derselben Szene trotz kleiner Veränderungen 
+          ähnlich darzustellen. Dadurch konzentriert es sich stärker auf die 
+          wesentlichen semantischen Informationen und weniger auf nebensächliche Details.
+    \item DAS NOCH BESSER ERKLÄREN: Es gibt auch nicht-kontrastive Methoden
+          (z.\,B.\ BYOL~\cite{grill2020byol}, DINO~\cite{caron2021dino},
+          VICReg~\cite{bardes2021vicreg}). Diese nutzen keine negative Paare und können 
+          Collapse stattdessen durch architektonische Asymmetrie oder Regularisierung verhindern
+  \end{itemize}
+
+\paragraph{Nicht-kontrastive Methoden}
+\begin{itemize}
+    \item \textbf{Non-contrastive or regularised methods} 
+          \begin{itemize}
+            \item align representations of
+              related views without negative pairs. 
+            \item Collapse prevented
+              by architectural asymmetry or regularisation.
+            \item Examples: BYOL, VICReg, DINO.
+          \end{itemize}
+\end{itemize}
+
+\paragraph{Predictive representation methods}
+\begin{itemize}
+    \item \textbf{Predictive representation methods} 
+          \begin{itemize}
+            \item also predict missing or unobserved information like generative/reconstructive
+            \item but their prediction target is a learned representation rather than the original input. 
+            \item SO it is working in LATENT SPACE rather than input space.
+            \item For example, the model may use a visible part of a scene to predict the latent representation
+                  of a hidden part. 
+            \item Advantage: Because the objective is defined in the latent
+                  space, the model does not need to reproduce every pixel or sensor
+                  measurement.
+            \item Ganz wichtig hier ist der Unterschied zu Generativ: Ein generatives Modell versucht, ein fehlendes Eingangssignal zu erzeugen.
+          \end{itemize}
+
+    \item These families therefore differ mainly in what the model is asked to
+          predict or compare: relationships between samples, missing input
+          content, agreement between related views, or latent representations.
+
+          \item Note: this four-way split (contrastive, non-contrastive,
+              reconstruction, predictive) follows recent literature
+              (Dutta et al., 2025) and extends the earlier two-way
+              split of Liu et al. (2021), which predates both
+              non-contrastive methods and JEPA.
+
+     \item Hier entscheiden wo da bild am besten reinkommt, entweder hier die stärken und schwächen hinter den methoden erklären, oder später
+          wenn ich erkläre warum wir uns für jepa entschieden haben.
+      \item[]%
+       \begin{center}
+    \includegraphics[width=0.5\textwidth]{images/contrastive_vs_regularized.png}
+\end{center}
+\end{itemize}
+
+
+
+\paragraph{Grenzen dieser Einteilung}
+\begin{itemize}
+    \item Die Unterscheidung generativ vs.\ kontrastiv vs.\ rekonstruktiv vs.\ prädiktiv beschreibt das
+          Trainingsobjektiv, also was optimiert wird.
+     \item Sie sagt aber wenig darüber aus, wie das Netzwerk
+          architektonisch aufgebaut ist.
+          \begin{itemize}
+              \item welche Komponenten encodiert werden
+              \item wo der Vergleich stattfindet
+              \item ob ein Decoder, ein Predictor oder keines von beiden verwendet wird.
+          \end{itemize}
+    \item Genau diese architektonischen Unterschiede sind jedoch entscheidend dafür,
+          welche Art von Information die Representation einfängt.
+          Die folgende Einteilung nimmt deshalb eine \textbf{architektonische Perspektive} ein.
+\end{itemize}
+
+
+\subsection{Architektonische Einteilung}\label{sec:ssl-arch}
+ 
+\begin{itemize}
+    \item  LeCun (2022) Assran et al.~\cite{assran2023ijepa} unterscheiden drei grundlegende
+          \textbf{Architekturtypen} für SSL,
+          die sich darin unterscheiden,
+          \textit{was} encodiert wird, \textit{wo} verglichen wird,
+          und \textit{wie} das Lernsignal entsteht.
+ 
+    \item[]%
+        \begin{center}
+            \includegraphics[width=0.85\textwidth]{images/architectures.png}
+        \end{center}
+\end{itemize}
+ 
+% ------------------------------------------------------------
+\paragraph{(a) Joint-Embedding Architektur}
+% ------------------------------------------------------------
+\begin{itemize}
+    \item Der Name \textit{Joint Embedding} beschreibt die zentrale architektonische
+          Eigenschaft: Sowohl der Input~$x$ als auch das Ziel~$y$ werden
+          \textbf{jeweils durch einen Encoder} in denselben geteilten Embedding-Space
+          abgebildet.
+          Es gibt keinen Decoder --- der gesamte Vergleich findet im latenten Raum statt:
+          \[
+              \mathcal{L} = D(s_x,\; s_y)
+              \qquad\text{mit}\quad s_x = f_\theta(x),\;\; s_y = f_{\bar\theta}(y)
+          \]
+ 
+    \item In der Praxis werden $x$ und $y$ typischerweise als zwei augmentierte Views
+          desselben Bildes erzeugt. Das Ziel ist \textbf{Invarianz}: Beide Views sollen
+          auf dieselbe Representation abgebildet werden.
+ 
+    \item \textbf{Collapse-Problem:}
+          Da kein Input rekonstruiert werden muss,
+          kann das Modell lernen, jeden Input auf denselben konstanten Vektor abzubilden ---
+          der Loss wäre trivialerweise Null, die Representation nutzlos.
+          Kontrastive Methoden lösen das durch negative Paare,
+          nicht-kontrastive durch architektonische Asymmetrie oder Regularisierung.
+ 
+    \item \textbf{Einordnung:}
+          Sowohl kontrastive als auch nicht-kontrastive Methoden verwenden
+          dieselbe Joint-Embedding-Architektur.
+          Der Unterschied zwischen ihnen liegt nicht in der Architektur,
+          sondern im Trainingsmechanismus zur Collapse-Vermeidung.
+\end{itemize}
+ 
+% ------------------------------------------------------------
+\paragraph{(b) Generative Architektur}
+% ------------------------------------------------------------
+\begin{itemize}
+    \item Bei einer generativen Architektur wird nur der Input~$x$ durch einen Encoder verarbeitet.
+          Das Ziel~$y$ bleibt in seiner rohen Form erhalten
+          und dient direkt als Vergleichsziel.
+ 
+    \item Ein Decoder rekonstruiert das Originalsignal~$y$ aus der latenten Representation.
+          Das Lernsignal entsteht im \textbf{Input-Space}:
+          \[
+              \mathcal{L} = D(\hat{y},\; y)
+          \]
+ 
+    \item \textbf{Einordnung:}
+          Alle generativen SSL-Methoden verwenden diese Architektur.
+          Die Einteilung nach Trainingsobjektiv und nach Architektur stimmen hier überein ---
+          generatives Objektiv erfordert die generative Architektur (Encoder + Decoder).
+\end{itemize}
+ 
+% ------------------------------------------------------------
+\paragraph{(c) Joint-Embedding Predictive Architektur (JEPA)}
+% ------------------------------------------------------------
+\begin{itemize}
+    \item JEPA kombiniert Elemente beider vorheriger Architekturen.
+          Wie bei der JEA werden sowohl $x$ als auch $y$ durch Encoder in einen
+          gemeinsamen Embedding-Space abgebildet --- es handelt sich also ebenfalls
+          um eine \textit{Joint-Embedding}-Architektur.
+          Wie bei der generativen Architektur gibt es ein Vorhersageelement ---
+          allerdings operiert dieses im latenten Raum, nicht im Input-Space.
+ 
+    \item Der entscheidende Unterschied zur JEA ist ein \textbf{Predictor}:
+          Statt die Embeddings von $x$ und $y$ direkt zu vergleichen,
+          sagt der Predictor aus~$s_x$ die Ziel-Representation~$s_y$ vorher,
+          konditioniert auf eine Zusatzvariable~$z$
+          (z.\,B.\ Positionsinformation der maskierten Region):
+          \[
+              \hat{s}_y = g_\phi(s_x,\; z)
+              \qquad\Longrightarrow\qquad
+              \mathcal{L} = D\!\bigl(\hat{s}_y,\; s_y\bigr)
+          \]
+ 
+    \item Der entscheidende Unterschied zur generativen Architektur ist,
+          dass $y$ ebenfalls encodiert wird und der Vergleich
+          im \textbf{Embedding-Space} stattfindet.
+          Dadurch muss das Modell keine Pixel rekonstruieren ---
+          es reicht, die semantisch relevanten Aspekte des Ziels vorherzusagen.
+\end{itemize}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Overview of common self-supervised learning families. The
+    objective-based and architectural classifications describe different
+    properties and are therefore not mutually exclusive.}
+    \label{tab:ssl-families}
+    \small
+    \begin{tabular}{p{0.17\textwidth}
+                    p{0.19\textwidth}
+                    p{0.22\textwidth}
+                    p{0.13\textwidth}
+                    p{0.21\textwidth}}
+        \toprule
+        \textbf{Family}
+        & \textbf{Objective}
+        & \textbf{Typical architecture}
+        & \textbf{Loss space}
+        & \textbf{Collapse prevention} \\
+        \midrule
+
+        Generative /
+        reconstructive
+        & Reconstruction of missing or corrupted input
+        & Encoder--decoder
+        & Input space
+        & Usually not required as a separate mechanism, because the
+          reconstruction target constrains the output \\
+
+        Contrastive
+        & Similarity between positive and negative pairs
+        & Joint embedding
+        & Latent space
+        & Negative samples or negative pairs \\
+
+        Non-contrastive
+        & Consistency between related observations
+        & Usually joint embedding
+        & Latent space
+        & Architectural asymmetry, stop-gradient, target encoders,
+          or variance/covariance regularisation \\
+
+        Predictive representation
+        & Prediction of an unobserved or masked representation
+        & Joint-embedding predictive architecture
+        & Latent space
+        & Architecture- and objective-dependent; for example,
+          target encoders, stop-gradient, EMA, or explicit
+          regularisation \\
+
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+\section{Joint-Embedding Predictive Architecture}
+\label{sec:jepa}
+
+\begin{itemize}
+
+    \item A Joint-Embedding Predictive Architecture (JEPA) learns
+          representations by predicting one latent representation from another
+          rather than reconstructing the original input signal.
+
+    \item The central idea is to provide the model with a partially observed
+          context and to ask it to predict the representation of an associated
+          target that is not fully available to the context branch.
+
+    \item The context and target do not have to be different samples. They may
+          correspond to:
+          \begin{itemize}
+              \item visible and hidden regions of the same image;
+              \item visible and hidden regions of a BEV representation;
+              \item different views of the same scene;
+              \item different time steps;
+              \item different sensor observations of a common environment.
+          \end{itemize}
+
+    \item The JEPA principle is independent of one particular encoder
+          architecture. The encoders may be convolutional, transformer-based,
+          sparse, multimodal, or combinations of these components.
+
+    \item A general JEPA therefore consists of:
+          \begin{itemize}
+              \item a context encoder;
+              \item a target encoder;
+              \item a predictor;
+              \item optionally, a projection head;
+              \item a prediction objective and, if required, an
+                    anti-collapse regulariser.
+          \end{itemize}
+
+\end{itemize}
+
+\subsection{General JEPA Formulation}
+\label{sec:jepa-general}
+
+\begin{itemize}
+
+    \item Let $x$ denote an observation and let $M$ be a masking or
+          observation operator. The context input is defined as
+
+          \[
+              \widetilde{x}=M(x),
+          \]
+
+          where $\widetilde{x}$ contains only part of the information available
+          in the complete observation $x$.
+
+    \item The context encoder transforms the partially observed input into a
+          context representation:
+
+          \[
+              z_c=f_{\theta}(\widetilde{x}).
+          \]
+
+    \item The target encoder processes the corresponding complete or target
+          observation:
+
+          \[
+              z_t=f_{\bar{\theta}}(x).
+          \]
+
+          The parameters $\bar{\theta}$ do not necessarily have to be identical
+          to $\theta$. Their relationship depends on the specific JEPA design.
+
+    \item The predictor receives the context representation and predicts the
+          target representation:
+
+          \[
+              \widehat{z}_t
+              =
+              g_{\phi}(z_c, m),
+          \]
+
+          where $m$ may contain information about the hidden region, its
+          location, its temporal position, or another conditioning variable.
+
+    \item The prediction loss compares the predicted and target
+          representations:
+
+          \[
+              \mathcal{L}_{\mathrm{pred}}
+              =
+              D\left(
+              \widehat{z}_t,
+              z_t
+              \right).
+          \]
+
+    \item If a projection head is used, the comparison can instead be performed
+          in a separate objective space:
+
+          \[
+              q_t=p_{\psi}(z_t),
+              \qquad
+              \widehat{q}_t=p_{\psi}(\widehat{z}_t),
+          \]
+
+          followed by
+
+          \[
+              \mathcal{L}_{\mathrm{pred}}
+              =
+              D\left(
+              \widehat{q}_t,
+              q_t
+              \right).
+          \]
+
+    \item The projection head is optional and should be distinguished from the
+          encoder. Its purpose is to adapt the representation to the
+          requirements of the training objective.
+
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+
+    \begin{tikzpicture}[
+        node distance=0.85cm,
+        block/.style={
+            draw,
+            rounded corners,
+            align=center,
+            minimum width=3.4cm,
+            minimum height=0.85cm,
+            font=\small
+        },
+        input/.style={
+            block,
+            fill=gray!12
+        },
+        target/.style={
+            block,
+            fill=blue!12
+        },
+        context/.style={
+            block,
+            fill=orange!18
+        },
+        loss/.style={
+            block,
+            fill=green!18,
+            minimum width=4.0cm
+        },
+        arrow/.style={
+            -{Latex[length=2.5mm]},
+            thick
+        },
+        stoparrow/.style={
+            -{Latex[length=2.5mm]},
+            thick,
+            dashed
+        }
+    ]
+
+        % Main context path
+        \node[input] (input)
+            {Complete observation\\$x$};
+
+        \node[context, below=of input] (mask)
+            {Masking or observation operator\\
+             $\widetilde{x}=M(x)$};
+
+        \node[context, below=of mask] (contextencoder)
+            {Context encoder\\$f_{\theta}$};
+
+        \node[context, below=of contextencoder] (contextrepresentation)
+            {Context representation\\$\mathbf{z}_{c}$};
+
+        \node[context, below=of contextrepresentation] (predictor)
+            {Predictor\\$g_{\phi}$};
+
+        \node[context, below=of predictor] (prediction)
+            {Predicted target representation\\$\widehat{\mathbf{z}}_{t}$};
+
+        % Target branch
+        \node[target, right=3.2cm of input] (targetencoder)
+            {Target encoder\\$f_{\bar{\theta}}$};
+
+        \node[target, below=of targetencoder] (targetrepresentation)
+            {Target representation\\$\mathbf{z}_{t}$};
+
+        % Loss
+        \node[loss, below=1.1cm of prediction] (loss)
+            {Latent-space prediction loss\\
+             $\mathcal{L}_{\mathrm{JEPA}}
+             =D(\widehat{\mathbf{z}}_{t},\mathbf{z}_{t})$};
+
+        % Main context path arrows
+        \draw[arrow] (input) -- (mask);
+        \draw[arrow] (mask) -- (contextencoder);
+        \draw[arrow] (contextencoder) -- (contextrepresentation);
+        \draw[arrow] (contextrepresentation) -- (predictor);
+        \draw[arrow] (predictor) -- (prediction);
+        \draw[arrow] (prediction) -- (loss);
+
+        % Target path
+        \draw[arrow] (input) -- (targetencoder);
+        \draw[arrow] (targetencoder) -- (targetrepresentation);
+
+        % Target-to-loss comparison
+        \draw[stoparrow] (targetrepresentation.east)
+            -- ++(1.0,0)
+            |- (loss.east);
+
+        % Branch labels
+        \node[left=0.15cm of contextencoder, align=right, font=\scriptsize]
+            {context\\branch};
+
+        \node[right=0.15cm of targetencoder, align=left, font=\scriptsize]
+            {target\\branch};
+
+        \node[above=0.1cm of mask, font=\scriptsize]
+            {partial observation};
+
+    \end{tikzpicture}
+
+    \caption{Conceptual overview of a Joint-Embedding Predictive
+    Architecture. The context branch receives only a partial observation and
+    predicts the representation of a target produced by the target branch.
+    The two representations are compared in latent space. The dashed arrow
+    indicates that the target representation may be detached from the
+    prediction-loss gradient.}
+    \label{fig:abstract-jepa-vertical}
+\end{figure}
+
+\subsection{Context and Target Branches}
+\label{sec:jepa-branches}
+
+\begin{itemize}
+
+    \item JEPA separates the input processing into a context branch and a
+          target branch. Both branches produce representations in a common
+          latent space, but they have different roles during training.
+
+    \item The \textbf{context branch} receives the information that is available
+          to the model. This input may be masked, cropped, corrupted, or
+          otherwise incomplete.
+
+    \item The \textbf{target branch} produces the representation that the
+          context branch is expected to predict. It receives the target
+          observation or an unmasked version of the relevant input.
+
+    \item The two branches can be represented as
+
+          \[
+              z_c=f_{\theta}(\widetilde{x}),
+              \qquad
+              z_t=f_{\bar{\theta}}(x).
+          \]
+
+    \item The context branch is updated by the prediction objective. The target
+          branch may be updated differently depending on the method:
+          \begin{itemize}
+              \item it may share parameters with the context branch;
+              \item it may use a separate set of parameters;
+              \item its parameters may be updated using an exponential moving
+                    average;
+              \item gradients may be stopped before they reach the target
+                    branch.
+          \end{itemize}
+
+    \item Separating the branches creates an asymmetric learning problem. The
+          context branch must infer information that is not directly available
+          in its input, while the target branch provides a reference
+          representation.
+
+    \item This asymmetry is architectural rather than necessarily
+          modality-specific. A JEPA can use two sensor branches, two spatial
+          regions, two temporal observations, or two views of the same input.
+
+    \item The internal encoder architecture is not defined by the JEPA
+          principle. For example, an encoder may be implemented using:
+          \begin{itemize}
+              \item convolutional layers;
+              \item transformer blocks;
+              \item sparse voxel operations;
+              \item a multimodal fusion network;
+              \item a combination of sensor-specific encoders and a shared
+                    spatial encoder.
+          \end{itemize}
+
+\end{itemize}
+
+\subsection{Latent-Space Prediction}
+\label{sec:jepa-latent-prediction}
+
+\begin{itemize}
+
+    \item The defining property of JEPA is that the prediction target is a
+          learned representation rather than the original input signal.
+
+    \item A reconstructive method attempts to produce an estimate of the
+          missing input:
+
+          \[
+              \widehat{x}_{\mathrm{missing}}
+              =
+              d_{\phi}\left(f_{\theta}(\widetilde{x})\right).
+          \]
+
+          The loss is therefore defined in the input space.
+
+    \item In contrast, a JEPA predicts the target representation:
+
+          \[
+              \widehat{z}_t
+              =
+              g_{\phi}\left(
+              f_{\theta}(\widetilde{x}),m
+              \right).
+          \]
+
+          The prediction loss is then defined in the latent space:
+
+          \[
+              \mathcal{L}_{\mathrm{pred}}
+              =
+              D\left(
+              \widehat{z}_t,z_t
+              \right).
+          \]
+
+    \item This distinction changes what the predictor is required to model.
+          It does not need to reproduce every pixel, point measurement, or
+          sensor-specific noise pattern. Instead, it must predict the
+          information retained by the target representation.
+
+    \item Latent-space prediction can therefore encourage the model to focus on
+          predictable structure, such as:
+          \begin{itemize}
+              \item object identity;
+              \item spatial layout;
+              \item geometric structure;
+              \item scene context;
+              \item relationships between neighbouring regions;
+              \item temporal or cross-modal consistency.
+          \end{itemize}
+
+    \item The target representation is not necessarily a single vector. In
+          spatial JEPA methods, it may be a feature map or a set of target
+          tokens:
+
+          \[
+              \mathbf{Z}_t
+              \in
+              \mathbb{R}^{B\times C\times H\times W}.
+          \]
+
+          The predictor can then produce target features only at selected
+          spatial or temporal positions.
+
+    \item The comparison may consequently be restricted to a target subset
+          $\Omega$:
+
+          \[
+              \mathcal{L}_{\mathrm{pred}}
+              =
+              \frac{1}{|\Omega|}
+              \sum_{i\in\Omega}
+              D\left(
+              \widehat{\mathbf{z}}_{t,i},
+              \mathbf{z}_{t,i}
+              \right).
+          \]
+
+    \item The selected target positions may correspond to masked image patches,
+          hidden BEV cells, hidden blocks, or target tokens from another
+          observation.
+
+\end{itemize}
+
+\subsection{Masking}
+\label{sec:jepa-masking}
+
+\begin{itemize}
+
+    \item Masking creates the prediction problem used by many JEPA methods. It
+          removes, hides, or marks selected parts of an observation so that the
+          context branch cannot directly access all information required to
+          construct the target representation.
+
+    \item A masking operator can be written abstractly as
+
+          \[
+              \widetilde{x}=M(x).
+          \]
+
+          The operator $M$ determines which parts of $x$ remain visible and
+          which parts are hidden from the context branch.
+
+    \item The purpose of masking is not necessarily to destroy the input. It
+          creates a structured information asymmetry:
+          \begin{itemize}
+              \item the target branch has access to the target information;
+              \item the context branch has access only to the visible context;
+              \item the predictor must estimate the missing representation from
+                    the available information.
+          \end{itemize}
+
+    \item Masking can be applied at different levels:
+          \begin{itemize}
+              \item individual pixels;
+              \item image patches;
+              \item tokens;
+              \item contiguous spatial blocks;
+              \item BEV cells or BEV blocks;
+              \item temporal frames;
+              \item entire sensor modalities.
+          \end{itemize}
+
+    \item Different masking structures create different prediction tasks.
+          \begin{itemize}
+              \item Random cell masking removes isolated locations.
+              \item Block masking removes contiguous regions and requires
+                    spatial context.
+              \item Temporal masking requires prediction across time.
+              \item Modality masking requires the model to infer information
+                    from the remaining sensors.
+          \end{itemize}
+
+    \item In multimodal systems, masking can be shared or independently sampled.
+          \begin{itemize}
+              \item Shared masking hides the same spatial region in several
+                    modalities.
+              \item Independent masking hides different regions in different
+                    modalities.
+              \item Modality dropout hides an entire sensor for a particular
+                    sample.
+          \end{itemize}
+
+    \item A shared mask prevents the model from directly using an unmasked
+          complementary modality at the target location. Independent masks
+          instead allow information from one modality to support prediction at a
+          location hidden in another modality.
+
+    \item The masking mechanism is therefore part of the learning-signal design.
+          It determines which information must be inferred and which information
+          is directly available to the context encoder.
+
+    \item The general JEPA principle does not prescribe one masking strategy.
+          Specific methods may use random, block-based, occupancy-aware,
+          temporal, modality-specific, or hierarchical masks.
+
+    \item The masking strategy used in the proposed BEVFusion-JEPA method is
+          described separately in the methodology chapter.
+
+\end{itemize}
+
+\subsection{Stop-Gradient, EMA, and Regularisation}
+\label{sec:jepa-collapse-prevention}
+
+\begin{itemize}
+
+    \item Because JEPA compares representations produced by learned components,
+          the training objective must be designed carefully. Otherwise, the
+          encoder may reduce the loss by producing representations with
+          insufficient variation.
+
+    \item This failure is commonly referred to as representation collapse. In
+          the extreme case, different inputs are mapped to the same constant
+          representation. A less severe form occurs when the representation
+          uses only a small subspace of its available dimensions.
+
+    \item Several mechanisms have been proposed to reduce the risk of collapse.
+          These mechanisms do not define the JEPA principle itself. Instead,
+          they are design choices used to stabilise a particular JEPA
+          implementation.
+
+    \item \textbf{Stop-gradient} prevents gradients from flowing through one
+          branch of the objective. If the target representation is detached,
+          the prediction loss updates the context encoder and predictor, but
+          does not directly update the target representation during that
+          operation.
+
+    \item In symbolic form, the target can be written as
+
+          \[
+              z_t
+              =
+              \operatorname{sg}
+              \left(
+              f_{\bar{\theta}}(x)
+              \right),
+          \]
+
+          where $\operatorname{sg}(\cdot)$ denotes the stop-gradient operation.
+
+    \item Stop-gradient introduces directional asymmetry into the optimisation.
+          The context branch is trained to approach the target representation,
+          while the target branch does not receive the same prediction gradient.
+
+    \item \textbf{Exponential moving average (EMA) target encoders} maintain a
+          target encoder whose parameters change more slowly than those of the
+          context encoder. A common update rule is
+
+          \[
+              \bar{\theta}
+              \leftarrow
+              \tau\bar{\theta}
+              +
+              (1-\tau)\theta,
+          \]
+
+          where $\theta$ denotes the context-encoder parameters,
+          $\bar{\theta}$ denotes the target-encoder parameters, and
+          $\tau\in[0,1)$ is the momentum coefficient.
+
+    \item The EMA update makes the target representation evolve more slowly.
+          This provides a relatively stable reference while the context encoder
+          and predictor are trained.
+
+    \item Stop-gradient and EMA can be used together. Stop-gradient controls
+          the gradient flow during the current optimisation step, whereas EMA
+          defines how the target parameters change between optimisation steps.
+
+    \item Another possibility is to share parameters between the context and
+          target branches. In that case, the target representation may still be
+          detached before the prediction loss is evaluated. Parameter sharing,
+          target detachment, and EMA should therefore be described separately:
+
+          \begin{itemize}
+              \item \emph{parameter sharing} specifies whether both branches
+                    use the same parameters;
+              \item \emph{stop-gradient} specifies whether gradients flow
+                    through the target representation;
+              \item \emph{EMA} specifies how a separate target parameter set is
+                    updated over time.
+          \end{itemize}
+
+    \item Explicit regularisation provides another way to discourage collapse.
+          Instead of modifying only the parameter updates, a regulariser adds a
+          term to the training objective:
+
+          \[
+              \mathcal{L}
+              =
+              \mathcal{L}_{\mathrm{pred}}
+              +
+              \lambda
+              \mathcal{L}_{\mathrm{reg}},
+          \]
+
+          where $\lambda$ controls the contribution of the regularisation term.
+
+    \item Different regularisers impose different requirements on the learned
+          representation:
+          \begin{itemize}
+              \item variance regularisation encourages individual dimensions to
+                    remain active;
+              \item covariance regularisation discourages redundant dimensions;
+              \item cross-correlation regularisation encourages dimensions to
+                    encode complementary information;
+              \item distributional regularisation compares the feature
+                    distribution with a chosen reference distribution.
+          \end{itemize}
+
+    \item SIGReg is an example of distributional regularisation. It evaluates
+          whether random one-dimensional projections of the representation
+          follow a desired reference distribution.
+
+    \item For a representation $\mathbf{z}$ and a projection direction
+          $\mathbf{w}$, a projected value can be written as
+
+          \[
+              u=\mathbf{w}^{\mathsf{T}}\mathbf{z}.
+          \]
+
+          SIGReg compares the empirical distribution of $u$ with a reference
+          distribution, commonly a standard Gaussian distribution.
+
+    \item A constant representation produces nearly constant values under every
+          projection. It therefore fails to match a non-degenerate reference
+          distribution. SIGReg can consequently penalise this type of collapse.
+
+    \item The precise regularisation mechanism is a design choice. Different
+          methods may use:
+          \begin{itemize}
+              \item stop-gradient alone;
+              \item an EMA target encoder;
+              \item variance or covariance constraints;
+              \item SIGReg;
+              \item several of these mechanisms in combination.
+          \end{itemize}
+
+    \item The exact combination of target detachment, parameter sharing,
+          projection, and SIGReg used in this thesis is specified in the
+          methodology chapter.
+
+\end{itemize}
+       
+
+
+\section{Multi-Sensor Bird's-Eye-View Representation}\label{sec:bev}
+
+\begin{itemize}
+    \item Autonomous driving systems operate on observations from multiple
+          sensor modalities. Commonly used sensors include cameras, LiDAR, and
+          radar. The exact sensor configuration differs between vehicle
+          manufacturers and application scenarios.
+
+    \item These modalities provide complementary information but differ
+          substantially in their data representation. A camera records a
+          two-dimensional array of pixels, whereas LiDAR produces a sparse
+          point cloud containing three-dimensional measurements. Radar
+          provides measurements such as range, radial velocity, and often
+          angular information, but usually at a lower spatial resolution than
+          cameras or LiDAR.
+
+    \item A camera image can be represented as a tensor of size
+          $H\times W\times3$ for an RGB image. For example, an image with a
+          resolution of $300\times300$ pixels contains
+          $300\cdot300\cdot3=270{,}000$ scalar colour values. These values are
+          arranged according to the image plane and do not directly provide the
+          three-dimensional position of the observed objects.
+
+    \item LiDAR sensors emit laser pulses and measure the time or phase
+          characteristics of the reflected signals. The resulting point cloud
+          contains points with three-dimensional coordinates and, depending on
+          the sensor, additional attributes such as intensity or timestamp.
+          Compared with an image, a LiDAR point cloud is sparse, but it
+          provides direct geometric and depth information.
+
+    \item Radar uses radio waves to measure the distance and relative motion of
+          objects. It is comparatively robust to adverse weather conditions and
+          can detect objects at long range. However, radar measurements are
+          generally less spatially detailed and more ambiguous than camera and
+          LiDAR observations. Radar is therefore not used as an input modality
+          in the experiments of this thesis, but it illustrates the broader
+          variety of sensor modalities used in autonomous driving.
+
+    \item The different modalities cannot be fused reliably by simply
+          concatenating their raw measurements. They differ in dimensionality,
+          sparsity, coordinate system, measurement noise, and the type of
+          information they provide. Sensor fusion therefore requires the
+          modalities to be transformed into compatible representations.
+
+    \item Sensor fusion describes the combination of information from
+          multiple sensors. It can be performed at different stages of a
+          processing pipeline. Early fusion combines raw or low-level
+          features, late fusion combines predictions or decisions, and
+          intermediate or deep fusion combines learned features at one or more
+          intermediate layers.
+
+    \item This thesis focuses on a camera--LiDAR fusion system. Cameras provide
+          rich appearance and semantic information, while LiDAR provides
+          explicit geometric information. Combining both modalities can
+          therefore produce a representation that is more robust and
+          informative than a representation based on either modality alone.
+
+    \item A bird's-eye-view (BEV) representation describes the scene from a
+          top-down perspective. It is defined on a two-dimensional grid that
+          covers a specified spatial region around the vehicle. Each grid cell
+          corresponds to a location in the horizontal ground plane and stores
+          a feature vector describing the scene at that location.
+
+    \item BEV representations are particularly suitable for autonomous driving
+          because many relevant tasks are naturally expressed in vehicle-
+          centred coordinates. Object detection, occupancy prediction,
+          tracking, motion forecasting, and planning can all operate on a
+          spatially aligned representation of the surrounding environment.
+
+    \item A common advantage of BEV is that features from different sensors can
+          be represented on the same spatial grid. Once the camera and LiDAR
+          features have been transformed into the vehicle coordinate system,
+          they can be fused cell by cell. This provides a common spatial
+          reference while preserving the complementary information of the
+          individual modalities.
+
+    \item The LiDAR-to-BEV transformation is comparatively direct. The
+          three-dimensional points are transformed into a common coordinate
+          system and discretised according to their horizontal coordinates.
+          Points whose coordinates fall within the same grid cell are
+          aggregated into a local feature. Voxelisation is commonly used before
+          this step to organise the point cloud into regularly sized
+          three-dimensional regions.
+
+    \item A sparse voxel or middle encoder can process the non-empty voxels
+          efficiently and convert the resulting features into a dense
+          LiDAR BEV feature map. The resulting map preserves the spatial
+          arrangement of the measurements while avoiding the cost of applying
+          dense operations to the entire three-dimensional volume.
+
+    \item The camera-to-BEV transformation is more difficult because the camera
+          observes the three-dimensional scene through a two-dimensional
+          projection. A pixel location does not uniquely determine a
+          three-dimensional position without additional depth information and
+          knowledge of the camera calibration.
+
+    \item The transformation from image features to BEV features therefore uses
+          the camera's intrinsic parameters, the camera-to-vehicle
+          transformation, and an estimated or predicted depth distribution.
+          In lift--splat-based approaches, image features are lifted along
+          possible depth values and then projected, or splatted, into the
+          vehicle-centred BEV grid.
+
+    \item After both modalities have been converted to BEV feature maps, the
+          maps are spatially aligned and can be fused. In the BEVFusion
+          architecture used in this thesis, the camera and LiDAR BEV features
+          are combined by a fusion layer, after which a two-dimensional BEV
+          backbone processes the fused representation.
+
+    \item The fused BEV map is further processed by a convolutional backbone
+          and a feature pyramid neck. The backbone aggregates local and
+          larger-scale spatial context, while the feature pyramid combines
+          features at multiple resolutions. In the considered BEVFusion
+          implementation, these components correspond to the SECOND backbone
+          and the SECONDFPN neck.
+
+    \item The resulting dense representation can be written as a tensor
+          $\mathbf{F}\in\mathbb{R}^{B\times C\times H\times W}$, where $B$ is
+          the batch size, $C$ is the number of feature channels, and $H$ and
+          $W$ are the spatial dimensions of the BEV grid. Each spatial
+          location $(h,w)$ corresponds to a fixed region in the vehicle
+          coordinate system.
+
+    \item The BEV grid is determined by the selected point-cloud range and
+          voxel or cell size. If the horizontal range is
+          $[x_{\min},x_{\max}]\times[y_{\min},y_{\max}]$ and the cell size is
+          $(\Delta x,\Delta y)$, the grid resolution is
+          \[
+              W=\frac{x_{\max}-x_{\min}}{\Delta x},
+              \qquad
+              H=\frac{y_{\max}-y_{\min}}{\Delta y}.
+          \]
+          Thus, the spatial dimensions of the BEV feature map have a direct
+          geometric interpretation.
+
+    \item In addition to the learned BEV features, an occupancy map can be
+          constructed from the raw LiDAR points. It records whether, or how
+          many, LiDAR points fall within each BEV cell. This map provides
+          information about the spatial distribution of measured scene
+          structure and can be used during self-supervised pretraining for
+          masking, sampling, or loss weighting.
+
+    \item In this thesis, the BEV representation is the interface between
+          multi-sensor perception and JEPA pretraining. The fused BEV feature
+          map provides a spatially structured latent representation in which
+          masked regions can be predicted from visible context. Consequently,
+          the learned representation can be evaluated both as a pretraining
+          target and as an input to downstream 3D perception tasks.
+\end{itemize}
+
+% \section{Multi-Sensor Bird's-Eye-View Representation}\label{sec:bev}
+% \begin{itemize}
+%     \item The big question is how to design a representation for driving scenes. 
+%     \item To answer this, we should first check what the typical input modality
+%               is in autonomous driving and ADAS systems.
+%     \item Every OEM has a  different setup. Tesla swears on full cameras, torc uses a mixture out of cameras lidar
+%           and radars, Daimler truck relies on many radars and a camera.
+%     \item Struggle lies in the format itself, as images radar and lidar data differ a lot.
+%     \item Camera can be described as a matrix of pixels with three channels for the RGB values. 
+%     \item A camera image from the size of from example 300x300 pixels, has 90000 pixels and x3 of the color channels so 27000 values.
+%     \item Representating it as an embedding vector would be a vector of 27000 values, which is very high dimensional and not very efficient.
+%     \item LiDAR emits laser pulses and measures reflected returns,
+%           producing a point cloud.  spins and shouts out laser beams in every sweep to measure distances, producing a point cloud, which is a set of 3D points in space.
+%     \item So it is basically like a camera shouting light beams out. Despite the difference of measuring distance and catching the color, one big difference is that lidar is way more sparse then camera.
+%     \item Its strength lies in its capabilities to capture geometry and depth information, which is very important for autonomous driving.
+%     \item To represent lidar point cloud for ML, it is common to voxelize the point cloud and then process the voxels with a sparse middle encoder, producing a LiDAR BEV feature map.
+%     \item Next is radar, which is a technology that uses radio waves to detect objects and measure their distance and speed.
+%     \item Radar is very robust to weather conditions and can detect objects at long range, but it has lower resolution than camera and lidar.
+%     \item The challenge is to combine these different modalities into a unified representation that captures the strengths.
+    
+%     \item THis is called sensor fusion, and it is a key component of modern autonomous driving systems.
+%     \item Sensor fusion can be done at different levels and follow different strategies, such as early fusion, late fusion, or deep fusion.
+%     \item Traditional ML models for perceiving the envirrontment, allen voran computer vision, could only process one modality at a time, and the fusion was done at the decision level.
+%     \item ALso these models could operate directly on the raw input data, such as pixels or point clouds, and the representation was learned implicitly by the model.
+%     \item In contrast, modern deep learning models can learn representations from multiple modalities and fuse them at different levels of abstraction.
+%     \item This allows the model to leverage the complementary strengths of each sensor modality, improving perception performance in complex driving scenarios.
+%     \item In this thesis, we focus on a multi-sensor bird's-eye-view (BEV) representation that combines camera and LiDAR data.
+%     \item BEVs are widely used in autonomous driving because they provide a top-down view of the scene, which is useful for tasks such as object detection, tracking, and motion planning.
+%     \item The BEV representation is also well-suited for sensor fusion, as it allows features from different modalities to be aligned spatially and fused cell by cell.
+%     \item The BEV representation is typically defined on a fixed spatial grid that covers the area of interest around the vehicle. Each cell in the grid corresponds to a specific location in the real world, and the features extracted from the camera and LiDAR data are projected onto this grid.
+    
+    
+%     \item Putting lidar points into a BEV is fundamentally just a projection of the 3D points onto the ground plane, and then discretizing the space into a grid. Each cell in the grid can then be represented by a feature vector that encodes information about the points that fall within that cell.
+%     \item Since 3d points contain exact geometric information, the mapping from 3D points to BEV cells is straightforward and preserves the spatial structure of the scene.
+%     \item The camera data, on the other hand, is a 2D projection of the 3D scene, and the mapping from image pixels to BEV cells is more complex. 
+    
+%     \item THis corresponding is handled differently, which will be explained on the example of bevfusion in the related work section. 
+    
+% %     It requires knowledge of the camera's intrinsic and extrinsic parameters, as well as the depth information of the scene.
+% %     \item To obtain a BEV representation from camera images, one common approach is to use a lift-splat operation, which lifts the 2D image features into 3D space and then splats them onto the BEV grid. This process can be learned by a neural network that takes the camera images as input and produces a BEV feature map as output. 
+% %     \item 
+    
+
+
+%\section{Neural Network Components}\label{sec:building-blocks}
+% \begin{itemize}
+%       \item The previous sections introduced representations and the properties that
+%       self-supervised objectives should encourage. 
+%      \item The next question is how a neural network transforms sensor observations into such a representation. 
+%      \item HTerefore this section introduces the main components used to process spatial feature maps.
+      
+%      \item neural networks bestehen aus parametrisierten operation, die sogenannten \emph{layers}, die einen input durch mehrere schichten hindurch transformieren
+%            und dabei die representation des inputs schrittweise verändern hin zu einer representation, die für die gewünschte aufgabe geeignet ist.
+% %      \item After we specified the desired representation, we need to define 
+% %       the neural network components that will be used to process and transform 
+% %       the input data into this representation. 
+%       \item The proposed method operates on camera and LiDAR features represented on a
+%              bird's-eye-view grid.
+      
+%       \item In machine learning, several architectures have been proposed to process 
+%       different types of data, such as images, point clouds, and sequences.
+%       \item For example convolutional neural networks (CNNs) are widely used for image processing, 
+%       while transformers are commonly used for sequential data such as text.
+
+%       \item Convolution networks move a learnable kernel over local spatial neighborhoods, which allows them to capture local patterns and features in the input data.
+%       \item THrough hierachical stacking of convolutional layers, CNNs can capture increasingly complex and abstract features, which is particularly useful for tasks such as image classification and object detection.
+%       \item Recurrent neural networks (RNNs) process sequential data by maintaining a hidden state that captures information from previous time steps. This allows them to model temporal dependencies and patterns in the data, which is useful for tasks such as language modeling and speech recognition.
+%       \item Transformers, on the other hand, use self-attention mechanisms to capture dependencies between all elements in a sequence, making them powerful for tasks that require global context, such as machine translation and image recognition.
+%       \item Each of these architectures has its strengths and weaknesses, and the choice of architecture depends on the specific task and the structure of the input data.
+%       \item Choosing the "backbone" as named in literature like this is a crucial design decision, as it determines how the input data is processed and what features are extracted for downstream tasks. 
+%       \item As I will later explain in the methodology section, the BEV representation is processed by a convolutional backbone.
+%       \item     
+
+%       \item The following subsections describe the key building blocks of a CNN used in this thesis.
+% \end{itemize}
+
+\section{Neural Network Components}\label{sec:building-blocks}
+
+\begin{itemize}
+
+    \item The previous sections described what a learned representation is and
+          which properties it should have. The next question is how a neural
+          network produces such a representation from an input.
+
+    \item A neural network transforms its input through a sequence of
+          intermediate representations.
+          \begin{itemize}
+              \item Each layer applies a parameterised operation to the output
+                    of the preceding layer.
+              \item During training, the parameters of these operations are
+                    adjusted according to the learning objective.
+              \item The intermediate representations usually become
+                    progressively more abstract.
+              \item Early layers tend to respond to simple local patterns,
+                    whereas later layers combine these patterns into
+                    higher-level structures.
+          \end{itemize}
+
+    \item The operations used in a network depend on the structure of the data.
+          \begin{itemize}
+              \item Images are arranged on a two-dimensional pixel grid.
+              \item LiDAR observations consist of sparse three-dimensional
+                    points or voxels.
+              \item Sequential data consist of ordered elements, often with
+                    temporal relationships.
+              \item Architectural components are designed to exploit these
+                    structural properties instead of treating every input as an
+                    unstructured vector.
+          \end{itemize}
+
+    \item Two important architectural families for visual and autonomous-driving
+          systems are convolutional networks and transformer-based networks.
+
+    \item \textbf{Convolutional networks} process spatial features using
+          learnable kernels.
+          \begin{itemize}
+              \item A convolution combines information from a local
+                    neighbourhood around each spatial position.
+              \item The same kernel is applied at different positions in the
+                    input.
+              \item This allows similar patterns to be detected at different
+                    spatial locations.
+              \item Stacking multiple convolutional layers enables the network
+                    to combine local patterns into increasingly complex
+                    structures.
+          \end{itemize}
+
+    \item \textbf{Transformer-based networks} represent the input as a
+          collection of tokens and use self-attention.
+          \begin{itemize}
+              \item Each token represents a local patch, spatial position, or
+                    other input element.
+              \item Self-attention calculates how strongly each token should
+                    interact with the other tokens.
+              \item These interactions depend on the content of the features.
+              \item A token can therefore use information from a distant
+                    location if the model considers that location relevant.
+          \end{itemize}
+
+    \item Convolution and self-attention determine spatial interactions in
+          different ways.
+          \begin{itemize}
+              \item Convolution explicitly focuses on a predefined local
+                    neighbourhood.
+              \item Self-attention can establish content-dependent interactions
+                    between distant locations.
+              \item Convolution therefore introduces a stronger locality prior.
+              \item Self-attention provides more flexible access to global
+                    context.
+          \end{itemize}
+
+    \item These differences are examples of architectural \emph{inductive
+          biases}.
+          \begin{itemize}
+              \item An inductive bias is a preference introduced by the
+                    architecture that makes some solutions easier to learn than
+                    others.
+              \item Convolutions assume that local spatial relationships are
+                    important and that similar patterns can occur at different
+                    locations.
+              \item Self-attention makes fewer assumptions about locality and
+                    allows the model to learn which locations should interact.
+          \end{itemize}
+
+    \item Neither convolution nor self-attention is universally superior.
+          \begin{itemize}
+              \item Convolution is efficient and naturally suited to regularly
+                    structured spatial grids.
+              \item Self-attention is useful when long-range relationships and
+                    global context are important.
+              \item Global self-attention can require substantial memory and
+                    computation when the number of tokens is large.
+              \item Modern architectures may therefore use convolutions,
+                    attention, or a combination of both.
+          \end{itemize}
+
+    \item The distinction can also be understood in terms of the questions asked
+          by each operation:
+          \begin{itemize}
+              \item A convolution asks which information is useful within a
+                    predefined local neighbourhood.
+              \item Self-attention asks which other locations in the
+                    representation are useful for the current location.
+          \end{itemize}
+
+    \item The proposed method operates on camera and LiDAR features represented
+          on a bird's-eye-view grid.
+          \begin{itemize}
+              \item Each BEV cell corresponds to a region in the vehicle-centred
+                    coordinate system.
+              \item The spatial organisation of this grid is therefore
+                    meaningful and should be preserved during processing.
+              \item The exact combination of architectural components used in
+                    the proposed BEVFusion-JEPA model is described later in the
+                    methodology chapter.
+          \end{itemize}
+
+    \item The following subsections introduce the components required to
+          understand spatial representation learning:
+          \begin{itemize}
+              \item feature maps and channels;
+              \item convolutions and receptive fields;
+              \item self-attention and transformers;
+              \item activation functions;
+              \item normalisation layers;
+              \item pooling and downsampling;
+              \item backbones, necks, and projection heads.
+          \end{itemize}
+
+\end{itemize}
+
+
+\subsection{Feature Maps and Channels}\label{sec:feature-maps}
+
+\begin{itemize}
+
+    \item Neural networks do not usually transform an input directly into the
+          final representation in a single operation. Instead, the input is
+          converted into a sequence of intermediate feature representations.
+
+    \item For spatial data, these intermediate representations are commonly
+          stored as \emph{feature maps}.
+          \begin{itemize}
+              \item A feature map preserves the spatial arrangement of the
+                    input.
+              \item Each spatial position contains a vector of learned
+                    features.
+              \item The values in a feature map are not necessarily directly
+                    interpretable as pixels or physical measurements.
+              \item They are learned values that describe properties detected
+                    by the network.
+          \end{itemize}
+
+    \item A two-dimensional feature map for one sample can be represented as
+
+          \[
+              \mathbf{F} \in \mathbb{R}^{C \times H \times W},
+          \]
+
+          where:
+          \begin{itemize}
+              \item $C$ is the number of feature channels;
+              \item $H$ is the height of the spatial grid;
+              \item $W$ is the width of the spatial grid.
+          \end{itemize}
+
+    \item When a batch of samples is processed simultaneously, the batch
+          dimension is added:
+
+          \[
+              \mathbf{F} \in
+              \mathbb{R}^{B \times C \times H \times W},
+          \]
+
+          where $B$ denotes the number of samples in the batch.
+
+    \item The spatial dimensions describe the location of a feature.
+          \begin{itemize}
+              \item The indices $(h,w)$ identify one position in the feature
+                    map.
+              \item The vector at that position is given by
+
+                    \[
+                        \mathbf{F}_{:,h,w}
+                        \in \mathbb{R}^{C}.
+                    \]
+
+              \item This vector contains the $C$ feature values associated with
+                    the spatial position $(h,w)$.
+          \end{itemize}
+
+    \item The channels describe different learned feature responses.
+          \begin{itemize}
+              \item Each channel can be understood as a two-dimensional map of
+                    activations.
+              \item One channel may respond strongly to an edge, texture,
+                    geometric pattern, or object-related structure.
+              \item However, channels do not generally have a fixed
+                    human-defined meaning.
+              \item Their meanings are learned jointly with the network
+                    parameters and may change throughout the network.
+          \end{itemize}
+
+    \item The number of channels and the spatial resolution usually change as
+          the input passes through the network.
+          \begin{itemize}
+              \item Early layers often preserve relatively detailed spatial
+                    information and use fewer or moderate numbers of channels.
+              \item Deeper layers often have more channels and encode more
+                    abstract information.
+              \item Downsampling reduces $H$ and $W$ while usually increasing
+                    or maintaining $C$.
+              \item Increasing the number of channels gives the network more
+                    capacity to represent different feature types.
+              \item Reducing the spatial resolution decreases computational
+                    cost but also removes precise spatial detail.
+          \end{itemize}
+
+    \item The spatial resolution and the channel dimension therefore represent
+          different properties:
+          \begin{itemize}
+              \item $H$ and $W$ describe \emph{where} information is located.
+              \item $C$ describes \emph{what types of learned features} are
+                    available at each location.
+          \end{itemize}
+
+    \item For a BEV feature map, the spatial dimensions have a geometric
+          interpretation.
+          \begin{itemize}
+              \item Each BEV cell corresponds to a region in the
+                    vehicle-centred coordinate system.
+              \item Neighbouring cells correspond to neighbouring regions of
+                    the surrounding scene.
+              \item The feature vector at one cell describes the learned
+                    representation of that region.
+              \item The channels may encode combinations of appearance,
+                    geometry, object context, and semantic information.
+          \end{itemize}
+
+    \item This interpretation differs from the original sensor inputs.
+          \begin{itemize}
+              \item A camera feature map is organised according to the image
+                    plane before it is transformed into BEV coordinates.
+              \item A LiDAR feature map is derived from sparse three-dimensional
+                    measurements and is later represented on the BEV grid.
+              \item After the sensor-specific transformations, both modalities
+                    can be represented using compatible spatial dimensions.
+          \end{itemize}
+
+    \item Feature maps can also be represented as tokens.
+          \begin{itemize}
+              \item A transformer can flatten the spatial positions of a
+                    feature map into a sequence.
+              \item For a feature map with spatial dimensions $H$ and $W$, the
+                    number of spatial tokens is
+
+                    \[
+                        N = H W.
+                    \]
+
+              \item The feature map can then be written as
+
+                    \[
+                        \mathbf{X}
+                        \in \mathbb{R}^{N \times D},
+                    \]
+
+                    where $D$ is the token embedding dimension.
+              \item Each token corresponds to one spatial position or spatial
+                    patch.
+              \item Flattening changes the computational representation, but
+                    it does not necessarily remove the spatial meaning of the
+                    tokens.
+              \item Positional information is usually required so that a
+                    transformer can distinguish between different spatial
+                    locations.
+          \end{itemize}
+
+    \item Consequently, convolutional and transformer-based architectures can
+          operate on related feature representations:
+          \begin{itemize}
+              \item convolutional layers usually operate directly on
+                    $C \times H \times W$ feature maps;
+              \item transformer layers commonly operate on a sequence of
+                    $N$ tokens;
+              \item both representations can contain information about the
+                    same underlying spatial scene.
+          \end{itemize}
+
+    \item Feature maps are therefore the interface between the input data and
+          the architectural operations introduced in the following sections.
+          Convolutions transform them using local kernels, while
+          self-attention transforms them using content-dependent interactions
+          between tokens.
+
+
+    \item[]%
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{images/featuremaps.png}
+        \captionof{figure}{A spatial feature map contains a feature vector at
+        every spatial location. The feature map has $C$ channels and spatial
+        dimensions $H\times W$. For transformer-based processing, the spatial
+        locations can be flattened into $HW$ tokens, while the feature
+        dimension is retained as the token embedding dimension.}
+        \label{fig:feature-map-channels}
+    \end{center}
+\end{itemize}
+
+\subsection{Convolutions}\label{sec:convolutions}
+
+\begin{itemize}
+
+    \item Convolutional layers are designed to detect and combine
+          spatially local patterns. They exploit the fact that neighbouring
+          positions in an image or BEV feature map are often related.
+
+    \item A convolution applies a learnable kernel to a local neighbourhood
+          around each spatial position. The kernel weights are shared across
+          the feature map, allowing the same type of pattern to be detected at
+          different locations.
+
+    \item For a two-dimensional feature map, a convolution combines the
+          feature vectors within a local neighbourhood and produces a new
+          feature vector at the corresponding output position. Stacking
+          convolutional layers allows the network to combine simple local
+          patterns into increasingly complex structures.
+
+    \item The \textbf{kernel size} determines the spatial extent of the local
+          neighbourhood. For example, a $3\times3$ kernel considers a
+          neighbourhood of three cells in each spatial direction.
+
+    \item The \textbf{stride} determines the step size with which the kernel
+          moves across the input. A stride of one evaluates neighbouring
+          positions consecutively. A larger stride reduces the spatial
+          resolution of the output and therefore also reduces computational
+          cost.
+
+    \item \textbf{Padding} adds values around the boundary of the input before
+          applying the convolution. Without padding, the spatial dimensions
+          decrease after each convolution. Appropriate padding can preserve the
+          spatial resolution.
+
+    \item \textbf{Dilation} inserts gaps between neighbouring kernel elements.
+          It increases the receptive field without increasing the number of
+          kernel parameters. For example, a dilated $3\times3$ kernel can cover
+          a spatial region comparable to that of a larger kernel while still
+          using only nine weights per input-output channel pair.
+
+    \item The \textbf{receptive field} of an output feature is the region of the
+          original input that can influence its value. Stacking convolutional
+          layers increases the receptive field because each layer combines
+          information from the preceding neighbourhoods. In a BEV backbone,
+          this allows each output cell to incorporate context from a larger
+          surrounding region.
+
+    \item A $1\times1$ convolution does not aggregate information from
+          neighbouring spatial positions. Instead, it applies a learned linear
+          transformation independently to the feature vector at each position.
+          It is therefore commonly used to change the number of channels or to
+          project features into a different representation space.
+
+    \item \textbf{Sparse convolutions} apply convolutional operations only at
+          selected non-empty locations. They are useful for sparse LiDAR
+          representations because they avoid applying dense operations to
+          large regions that contain no measurements. A sparse middle encoder
+          can then transform voxel features into a dense BEV feature map.
+
+    \item Convolutional layers therefore introduce a strong spatial inductive
+          bias: nearby positions are assumed to interact locally, and the same
+          patterns are expected to occur at different spatial locations. This
+          makes convolutions particularly suitable for regularly structured
+          representations such as BEV feature maps.
+    \item[]%
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{images/convolutionkernel.png}
+        \captionof{figure}{}
+        \label{fig:feature-map-channels}
+    \end{center}
+\end{itemize}
+
+\subsection{Self-Attention and Transformers}\label{sec:transformers}
+
+\subsection{Activation Functions}\label{sec:activations}
+
+\begin{itemize}
+
+    \item A neural network is built from layers that transform their input.
+          Without activation functions, these transformations would remain
+          linear. Even if many linear layers were stacked, their combined
+          effect could be represented as a single linear transformation.
+          The network would therefore be unable to model sufficiently complex
+          relationships.
+
+    \item Activation functions introduce nonlinearity into the network.
+          Intuitively, they determine how strongly a neuron or feature responds
+          to its input. This allows successive layers to combine simple
+          patterns into more complex structures. In a BEV network, early
+          layers may detect local geometric patterns, while later layers can
+          combine them into object- or scene-level features.
+
+    \item The \textbf{ReLU} activation is commonly used after convolutional
+          layers. It is defined element-wise as
+          \[
+              \operatorname{ReLU}(x) = \max(0,x).
+          \]
+          Positive inputs are passed through, whereas negative inputs are
+          set to zero. ReLU is computationally efficient and allows the
+          network to activate only those features that provide a positive
+          response. Its output is non-negative, which is important when
+          interpreting the range and distribution of convolutional features.
+
+    \item The \textbf{softmax} function is used when a vector should be
+          converted into normalized weights or probabilities. For a vector
+          $\mathbf{a}\in\mathbb{R}^{d}$, it is defined by
+          \[
+              \operatorname{softmax}(a_i)
+              =
+              \frac{\exp(a_i)}
+              {\sum_{j=1}^{d}\exp(a_j)}.
+          \]
+          The resulting values are non-negative and sum to one. Softmax is
+          therefore commonly used in classification outputs and attention
+          mechanisms, where the values can be interpreted as a distribution
+          of importance across alternatives.
+
+    \item The choice of activation function affects the information that can
+          be represented and the distribution of the resulting features.
+          This is relevant for self-supervised pretraining because
+          normalisation and regularisation methods make assumptions about
+          feature values, such as their mean, variance, or range.
+
+\end{itemize}
+
+
+\subsection{Normalisation}\label{sec:normalization}
+\begin{itemize}
+
+     \item das muss wahrscheinlich in methodology 
+     \item 
+    \item During training, the values produced by a neural network change as
+          the model parameters are updated. If these values become very large,
+          very small, or vary substantially between layers, optimisation can
+          become unstable. Normalisation layers address this problem by
+          re-scaling feature values to a more controlled range.
+
+    \item Different normalisation layers differ mainly in the dimensions over
+          which their statistics are computed. For a BEV feature map
+          $\mathbf{F}\in\mathbb{R}^{B\times C\times H\times W}$, the choice of
+          dimensions determines whether normalisation depends on the batch,
+          the spatial neighbourhood, or the feature channels at one location.
+
+
+%     \item \textbf{Batch normalisation (BN)} computes the mean and variance of
+%           each channel across the batch and, for convolutional feature maps,
+%           across the spatial dimensions. This makes the normalised features
+%           dependent on the other samples in the batch. BN is effective with
+%           sufficiently large and representative batch sizes, but can become
+%           less reliable when the batch size is small.
+
+%     \item \textbf{Channel-wise LayerNorm} computes the mean and variance across
+%           the feature channels at each spatial location independently. For a
+%           feature vector $\mathbf{F}_{b,:,h,w}\in\mathbb{R}^{C}$, it computes
+%           \[
+%               \mu_{b,h,w}
+%               =
+%               \frac{1}{C}\sum_{c=1}^{C}F_{b,c,h,w},
+%               \qquad
+%               \sigma^2_{b,h,w}
+%               =
+%               \frac{1}{C}\sum_{c=1}^{C}
+%               \left(F_{b,c,h,w}-\mu_{b,h,w}\right)^2,
+%           \]
+%           and normalises each channel according to
+%           \[
+%               \widetilde{F}_{b,c,h,w}
+%               =
+%               \frac{F_{b,c,h,w}-\mu_{b,h,w}}
+%               {\sqrt{\sigma^2_{b,h,w}+\varepsilon}}.
+%           \]
+%           Consequently, each spatial position is normalised independently,
+%           without using statistics from other samples or spatial locations.
+
+%     \item Channel-wise LayerNorm is useful when the batch size is small or when
+%           each spatial position should be treated independently. However, it
+%           also removes the original mean and scale information from each
+%           feature vector. A regulariser that analyses variance across spatial
+%           positions can therefore no longer observe this information directly
+%           after channel-wise LayerNorm.
+
+%     \item \textbf{Group normalisation (GN)} divides the channels into groups
+%           and computes statistics within each group for each sample. Like
+%           LayerNorm, it does not depend on batch statistics and is therefore
+%           suitable for small batch sizes. Unlike channel-wise LayerNorm, it
+%           normalises subsets of channels rather than all channels at a spatial
+%           position.
+
+%     \item The position of a normalisation layer in the network is therefore
+%           important. If the encoder output is channel-wise LayerNorm-normalised,
+%           a separate projection head may be required before applying a
+%           distributional regulariser such as SIGReg. The projection head can
+%           transform the features into a space whose mean and variance retain
+%           the information required by the regulariser.
+
+\end{itemize}
+
+
+
+% \subsection{Projection Heads}\label{sec:projection}
+% \begin{itemize}
+%       \item das muss wahrscheinlich auch in methodology, da wir sigreg nicht nutzen ist das nicht mehr relevant 
+% %     \item A projection head is a small network appended after the
+% %           encoder, typically one or two linear layers with
+% %           normalisation and activation in between.
+
+% %     \item Its purpose is to decouple the encoder representation
+% %           from the space in which the training objective operates.
+% %           The encoder can retain richer features, while the
+% %           projection head maps them into a space suited to the
+% %           loss function.
+
+% %     \item In self-supervised learning, this separation is important
+% %           because the pretraining objective may require different
+% %           properties than the downstream task. After pretraining,
+% %           the projection head is discarded and only the encoder
+% %           is kept.
+% \end{itemize}
+
+\subsection{Backbones, Necks, and Heads}
+\label{sec:backbones-necks-heads}
+
+\begin{itemize}
+
+    \item The individual operations introduced above are usually combined into
+          larger architectural components. In computer vision and autonomous
+          driving, the terms \emph{backbone}, \emph{neck}, and \emph{head}
+          describe different functional parts of a neural network.
+
+    \item A typical perception architecture can be represented as
+
+          \[
+              \text{input}
+              \;\longrightarrow\;
+              \text{backbone}
+              \;\longrightarrow\;
+              \text{neck}
+              \;\longrightarrow\;
+              \text{head}.
+          \]
+
+          The exact structure depends on the input modality and the downstream
+          task. Not every model contains all of these components explicitly.
+
+    \item A \textbf{backbone} is the main feature extractor of a neural
+          network.
+          \begin{itemize}
+              \item It transforms the input into intermediate feature
+                    representations.
+              \item Its layers progressively combine local information into
+                    more abstract features.
+              \item Early stages usually preserve relatively fine spatial
+                    detail.
+              \item Later stages generally have larger receptive fields and
+                    encode more semantic or contextual information.
+              \item The backbone can be convolutional, transformer-based,
+                    sparse, or a combination of different operations.
+          \end{itemize}
+
+    \item A backbone usually consists of several stages operating at different
+          spatial resolutions. For a convolutional backbone, a stage may
+          contain several convolutional blocks followed by downsampling. For a
+          hierarchical transformer, a stage may contain several attention
+          blocks followed by token merging or another resolution-changing
+          operation.
+
+    \item Consequently, a backbone may produce multiple feature maps rather
+          than only one final output:
+
+          \[
+              \mathbf{F}^{(1)},\mathbf{F}^{(2)},\ldots,\mathbf{F}^{(L)}.
+          \]
+
+          The feature maps typically differ in spatial resolution, channel
+          dimension, and semantic abstraction.
+
+    \item The different backbone stages provide complementary information.
+          \begin{itemize}
+              \item High-resolution feature maps retain more precise spatial
+                    information.
+              \item Low-resolution feature maps contain broader contextual and
+                    semantic information.
+              \item Combining these representations is useful when a task
+                    requires both accurate localisation and semantic context.
+          \end{itemize}
+
+    \item A \textbf{neck} is a processing component placed between the backbone
+          and the task-specific output.
+          \begin{itemize}
+              \item It receives one or more feature maps from the backbone.
+              \item It transforms, resizes, and combines features from different
+                    stages.
+              \item It creates a representation that is more suitable for the
+                    following prediction component.
+              \item A neck can also align the channel dimensions of feature maps
+                    before they are fused.
+          \end{itemize}
+
+    \item A common type of neck is a \emph{feature pyramid}. A feature pyramid
+          combines high-resolution features with low-resolution features.
+          The high-resolution features provide spatial precision, while the
+          low-resolution features provide a larger receptive field and stronger
+          semantic information.
+
+    \item Feature-pyramid processing can be expressed conceptually as
+
+          \[
+              \mathbf{G}
+              =
+              \operatorname{Fuse}
+              \left(
+              \mathbf{F}^{(1)},\mathbf{F}^{(2)},\ldots,\mathbf{F}^{(L)}
+              \right),
+          \]
+
+          where $\mathbf{G}$ is the output representation produced by the neck.
+          The fusion operation may include upsampling, downsampling,
+          concatenation, addition, or learned transformations.
+
+    \item In a BEV model, the distinction between the backbone and the neck is
+          particularly important.
+          \begin{itemize}
+              \item The BEV backbone processes the spatially aligned BEV
+                    feature map and aggregates context across neighbouring
+                    cells.
+              \item The BEV neck combines features produced at different
+                    resolutions.
+              \item The resulting feature map can then be used as a shared
+                    representation for self-supervised learning or downstream
+                    perception.
+          \end{itemize}
+
+    \item A \textbf{head} is a component that converts a learned feature
+          representation into an output required by a particular task.
+          Examples include:
+          \begin{itemize}
+              \item a classification head that predicts class probabilities;
+              \item a regression head that predicts continuous quantities such
+                    as object positions or dimensions;
+              \item a segmentation head that predicts a class for each spatial
+                    location;
+              \item an occupancy head that predicts whether a region of space is
+                    occupied;
+              \item a motion-prediction head that estimates future trajectories.
+          \end{itemize}
+
+    \item Task-specific heads are usually designed together with a supervised
+          objective. For example, a 3D detection head may contain separate
+          outputs for object classification, position, size, orientation, and
+          velocity.
+
+    \item A head should be distinguished from the representation encoder. The
+          encoder is intended to produce reusable features, whereas a
+          task-specific head transforms those features into the output required
+          by one particular application.
+
+    \item This distinction is especially relevant for self-supervised
+          pretraining:
+          \begin{itemize}
+              \item The backbone and neck can produce a reusable spatial
+                    representation.
+              \item A self-supervised predictor can operate on this
+                    representation during pretraining.
+              \item A downstream task may later attach a different head for
+                    detection, segmentation, occupancy prediction, or motion
+                    forecasting.
+          \end{itemize}
+
+    \item The terms backbone, neck, and head therefore describe functional
+          roles rather than one specific type of neural-network operation.
+          \begin{itemize}
+              \item A backbone is primarily responsible for feature extraction
+                    and hierarchical representation learning.
+              \item A neck is primarily responsible for combining and adapting
+                    intermediate features.
+              \item A head is primarily responsible for producing a
+                    task-dependent output.
+          \end{itemize}
+
+    \item The same terminology can be applied separately to different sensor
+          branches. For example, an image encoder may contain an image
+          backbone and image neck, while a LiDAR encoder may contain a voxel
+          encoder and sparse convolutional backbone. These sensor-specific
+          features can subsequently be transformed into a common BEV coordinate
+          system.
+
+    \item In the proposed system, the camera and LiDAR branches first produce
+          modality-specific BEV features. These features are then fused and
+          processed by a shared BEV feature extractor. The exact components
+          used for the camera branch, LiDAR branch, fusion layer, BEV backbone,
+          and BEV neck are described in the methodology chapter.
+
+    \item A projection head is related to, but different from, a task-specific
+          head. Whereas a task head produces an output for a downstream task, a
+          projection head maps an encoder representation into a space designed
+          for a training objective. Projection heads are introduced separately
+          in the following subsection.
+
+\end{itemize}
+
+\section{Sensor-Specific Encoders}
+\label{sec:sensor-specific-encoders}
+
+\begin{itemize}
+
+    \item The preceding sections introduced general neural-network components
+          such as feature maps, convolutions, backbones, necks, and heads. These
+          components must be adapted to the structure of the input modality.
+
+    \item Camera images and LiDAR point clouds contain different types of
+          information and have different data structures.
+          \begin{itemize}
+              \item Camera images are dense and arranged on a regular
+                    two-dimensional pixel grid.
+              \item LiDAR observations are sparse and represented as an
+                    unordered set of three-dimensional points.
+              \item Consequently, the two modalities require different
+                    encoding strategies before their features can be fused.
+          \end{itemize}
+
+    \item A sensor-specific encoder transforms the raw measurements of one
+          modality into a learned feature representation. Conceptually, the
+          processing can be written as
+
+          \[
+              \mathbf{F}_{\mathrm{camera}}
+              =
+              f_{\mathrm{camera}}(\mathbf{I})
+              \qquad\text{and}\qquad
+              \mathbf{F}_{\mathrm{LiDAR}}
+              =
+              f_{\mathrm{LiDAR}}(\mathcal{P}),
+          \]
+
+          where $\mathbf{I}$ denotes one or more camera images and
+          $\mathcal{P}$ denotes a LiDAR point cloud.
+
+    \item In a multi-sensor BEV system, the modality-specific features are
+          subsequently transformed into a common vehicle-centred coordinate
+          system. The resulting camera and LiDAR features can then be aligned
+          spatially and fused on the BEV grid.
+
+    \item This section introduces the main principles of image and LiDAR
+          encoders. It also discusses alternative representation choices and
+          explains why voxel-based sparse processing is suitable for LiDAR
+          observations.
+
+\end{itemize}
+
+
+\subsection{Image Encoders}
+\label{sec:image-encoders}
+
+\begin{itemize}
+
+    \item An image encoder transforms one or more camera images into learned
+          feature maps. For an RGB image, the input can be represented as
+
+          \[
+              \mathbf{I}\in
+              \mathbb{R}^{B\times 3\times H_{\mathrm{img}}\times W_{\mathrm{img}}},
+          \]
+
+          where $B$ is the batch size and
+          $H_{\mathrm{img}}$ and $W_{\mathrm{img}}$ are the image dimensions.
+
+    \item The image encoder does not usually operate directly on individual
+          pixels in isolation. Instead, it combines information over spatial
+          neighbourhoods and transforms the image into increasingly abstract
+          features.
+
+    \item The learned image features can contain information about:
+          \begin{itemize}
+              \item local edges and textures;
+              \item object parts and contours;
+              \item object appearance;
+              \item semantic categories;
+              \item spatial context within the image;
+              \item relationships between different regions of the image.
+          \end{itemize}
+
+    \item A typical image-processing pipeline consists of an image backbone and,
+          optionally, an image neck:
+
+          \[
+              \text{image}
+              \;\longrightarrow\;
+              \text{image backbone}
+              \;\longrightarrow\;
+              \text{image neck}
+              \;\longrightarrow\;
+              \text{image features}.
+          \]
+
+    \item The image backbone is responsible for extracting hierarchical visual
+          features. It generally produces representations at several spatial
+          resolutions.
+          \begin{itemize}
+              \item Early features retain relatively detailed spatial
+                    information.
+              \item Later features contain stronger semantic information and
+                    larger contextual regions.
+              \item The spatial resolution usually decreases with depth.
+              \item The number of feature channels often increases with depth.
+          \end{itemize}
+
+    \item An image neck can combine features from different backbone stages.
+          This is useful because image-based perception tasks often require both
+          fine spatial detail and high-level semantic information.
+
+    \item The output of an image encoder is still organised according to the
+          image plane. A feature at position $(h,w)$ corresponds to an image
+          location or image patch, not directly to a location on the ground
+          plane.
+
+    \item This distinction is important in camera-based BEV systems. An image
+          encoder extracts visual information, but it does not by itself solve
+          the geometric problem of mapping image features into vehicle-centred
+          coordinates.
+
+    \item A camera-to-BEV transformation is therefore applied after, or partly
+          integrated with, the image feature extraction process. This
+          transformation uses camera calibration and depth information to
+          distribute image features into the BEV coordinate system.
+
+    \item Conceptually, the camera branch can be written as
+
+          \[
+              \text{camera images}
+              \;\longrightarrow\;
+              \text{image encoder}
+              \;\longrightarrow\;
+              \text{camera-to-BEV transformation}
+              \;\longrightarrow\;
+              \text{camera BEV features}.
+          \]
+
+    \item The image encoder and the camera-to-BEV transformation should
+          therefore be distinguished:
+          \begin{itemize}
+              \item the image encoder extracts features in the image
+                    representation;
+              \item the camera-to-BEV transformation changes the spatial
+                    coordinate system;
+              \item the resulting BEV features are aligned with the LiDAR
+                    representation.
+          \end{itemize}
+
+    \item Image encoders can be based on different architectural families,
+          including:
+          \begin{itemize}
+              \item convolutional neural networks;
+              \item vision transformers;
+              \item hierarchical windowed transformers;
+              \item hybrid convolutional and transformer architectures.
+          \end{itemize}
+
+    \item The choice of image encoder affects the spatial resolution, semantic
+          content, computational cost, and inductive bias of the resulting
+          features. The image encoder used in this thesis is a Swin Transformer
+          Tiny backbone, which is introduced in the following subsection.
+
+\end{itemize}
+
+
+\subsection{Swin Transformer}
+\label{sec:swin-transformer}
+
+\begin{itemize}
+
+    \item The Swin Transformer is a hierarchical transformer architecture
+          designed for visual data. The name ``Swin'' refers to the use of
+          \emph{shifted windows}, while ``Transformer'' refers to the use of
+          self-attention.
+
+    \item Unlike a conventional convolutional network, a transformer does not
+          process an image only through spatial kernels. Instead, the image is
+          represented as a collection of tokens and the tokens are processed by
+          attention blocks.
+
+    \item The first step of a Swin Transformer is to divide the input image into
+          small non-overlapping patches. For a patch size of $P\times P$, the
+          image is converted into approximately
+
+          \[
+              N
+              =
+              \frac{H_{\mathrm{img}}}{P}
+              \frac{W_{\mathrm{img}}}{P}
+          \]
+
+          initial patch tokens.
+
+    \item Each patch is projected into a feature vector. The image can therefore
+          be represented as a spatial grid of token embeddings instead of
+          individual pixels.
+
+    \item Swin is a \emph{hierarchical} transformer.
+          \begin{itemize}
+              \item The network is divided into several stages.
+              \item Early stages operate at a relatively high spatial resolution.
+              \item Later stages operate at lower spatial resolutions.
+              \item The channel dimension generally increases between stages.
+              \item Deeper stages therefore encode more abstract visual
+                    information.
+          \end{itemize}
+
+    \item This hierarchical structure makes Swin more similar to a
+          multi-stage convolutional backbone than to a standard transformer
+          with one constant token resolution.
+
+    \item A standard global self-attention layer allows every token to interact
+          with every other token. If the number of tokens is $N$, the number of
+          pairwise interactions grows approximately with $N^2$. This can become
+          expensive for high-resolution images.
+
+    \item Swin reduces this cost by restricting self-attention to local
+          non-overlapping windows.
+          \begin{itemize}
+              \item Each window contains a fixed number of neighbouring tokens.
+              \item Self-attention is calculated independently within each
+                    window.
+              \item The computational cost is therefore related to the number
+                    of local windows rather than to all possible global token
+                    pairs.
+          \end{itemize}
+
+    \item Window-based attention introduces a local spatial structure. However,
+          if the same windows were used in every layer, tokens belonging to
+          different windows could not interact directly.
+
+    \item Swin addresses this limitation through shifted-window attention.
+          \begin{itemize}
+              \item One attention block operates on one window partition.
+              \item The following block shifts the window partition spatially.
+              \item Tokens that were previously located in different windows
+                    can then interact.
+              \item Repeated application allows information to propagate across
+                    neighbouring windows.
+          \end{itemize}
+
+    \item Shifted windows therefore provide a compromise between local
+          computational efficiency and broader spatial interaction.
+
+    \item Between stages, Swin uses patch merging to reduce the spatial
+          resolution.
+          \begin{itemize}
+              \item Neighbouring token features are grouped together.
+              \item Their information is combined into a new token.
+              \item The number of spatial tokens decreases.
+              \item The feature dimension is increased.
+          \end{itemize}
+
+    \item Patch merging serves a similar purpose to downsampling in a
+          convolutional backbone. It reduces computational cost while allowing
+          deeper layers to represent larger spatial regions.
+
+    \item The output of a Swin Transformer is therefore hierarchical. It can
+          provide several feature maps with different resolutions and channel
+          dimensions:
+
+          \[
+              \mathbf{F}_{\mathrm{img}}^{(1)},
+              \mathbf{F}_{\mathrm{img}}^{(2)},
+              \ldots,
+              \mathbf{F}_{\mathrm{img}}^{(L)}.
+          \]
+
+          These outputs can subsequently be processed by an image neck.
+
+    \item The ``Tiny'' designation in Swin-T refers to a relatively small model
+          variant. Larger Swin variants generally contain more layers, more
+          channels, or more parameters. The architectural principle of
+          hierarchical windowed and shifted-window attention remains the same.
+
+    \item Swin-T should therefore be understood as an image backbone, not as a
+          complete camera encoder. In a camera-based BEV system, the complete
+          camera branch may additionally contain:
+          \begin{itemize}
+              \item an image neck;
+              \item a depth-estimation component;
+              \item a camera-aware feature-processing module;
+              \item a lift--splat or related view transformation;
+              \item a projection into the BEV grid.
+          \end{itemize}
+
+    \item In this thesis, Swin-T is used to extract hierarchical image features.
+          The camera-to-BEV transformation is a separate component of the
+          camera branch and is described together with the complete model
+          architecture in the methodology chapter.
+
+\end{itemize}
+
+
+\subsection{Alternative Image Encoders}
+\label{sec:alternative-image-encoders}
+
+\begin{itemize}
+
+    \item Swin-T is one possible design for an image backbone. Other image
+          encoders use different combinations of locality, global interaction,
+          parameter sharing, and hierarchical processing.
+
+    \item \textbf{ResNet-style convolutional encoders} use residual convolutional
+          blocks.
+          \begin{itemize}
+              \item Convolution provides a strong locality and translation
+                    inductive bias.
+              \item Residual connections improve the optimisation of deep
+                    networks.
+              \item The hierarchical stages naturally produce multi-scale
+                    feature maps.
+              \item ResNet-style encoders are computationally efficient and have
+                    been widely used in image-based perception systems.
+          \end{itemize}
+
+    \item \textbf{Efficient convolutional encoders} aim to reduce computation
+          and memory consumption.
+          \begin{itemize}
+              \item They may use depthwise separable convolutions, compound
+                    scaling, or other parameter-efficient operations.
+              \item They are useful when inference speed or hardware limitations
+                    are important.
+              \item Their reduced computational cost may come with a trade-off
+                    in model capacity or representation quality.
+          \end{itemize}
+
+    \item \textbf{Vision Transformers} divide an image into patches and apply
+          self-attention to the resulting token sequence.
+          \begin{itemize}
+              \item They can model long-range relationships between image
+                    regions.
+              \item They impose less locality than a conventional convolutional
+                    backbone.
+              \item Global attention can become expensive when the image
+                    resolution or number of patches is large.
+              \item Additional mechanisms may be required to obtain
+                    multi-scale feature maps.
+          \end{itemize}
+
+    \item \textbf{Hierarchical transformers}, such as Swin, address some of the
+          limitations of global vision transformers.
+          \begin{itemize}
+              \item They process tokens at several spatial resolutions.
+              \item They use local or restricted attention to reduce cost.
+              \item They can produce multi-scale outputs suitable for detection
+                    and dense prediction.
+          \end{itemize}
+
+    \item \textbf{Hybrid encoders} combine convolutional and transformer-based
+          components.
+          \begin{itemize}
+              \item Convolutional layers can efficiently extract local patterns.
+              \item Transformer layers can model longer-range relationships.
+              \item The combination can provide both local inductive bias and
+                    content-dependent global interactions.
+              \item The additional components increase architectural complexity.
+          \end{itemize}
+
+    \item The choice between these image-encoder families depends on several
+          factors:
+          \begin{itemize}
+              \item the required spatial resolution;
+              \item the importance of local and global context;
+              \item available computational resources;
+              \item the size and diversity of the training data;
+              \item compatibility with the camera-to-BEV transformation;
+              \item whether multi-scale features are required.
+          \end{itemize}
+
+    \item These alternatives demonstrate that BEV representation learning does
+          not require one specific image-backbone family. Different backbones
+          can be used as long as they provide suitable features for the
+          subsequent camera-to-BEV transformation.
+
+\end{itemize}
+
+
+\subsection{LiDAR Point Clouds}
+\label{sec:lidar-point-clouds}
+
+\begin{itemize}
+
+    \item LiDAR provides geometric measurements by emitting laser pulses and
+          measuring the reflected returns. A single LiDAR observation can be
+          represented as an unordered point cloud
+
+          \[
+              \mathcal{P}
+              =
+              \left\{
+              \mathbf{p}_i
+              \right\}_{i=1}^{N},
+              \qquad
+              \mathbf{p}_i
+              =
+              \left(
+              x_i,y_i,z_i,\mathbf{a}_i
+              \right),
+          \]
+
+          where $(x_i,y_i,z_i)$ denotes the three-dimensional position of
+          point $i$ and $\mathbf{a}_i$ contains optional attributes such as
+          intensity or timestamp.
+
+    \item LiDAR point clouds differ from images in several important ways:
+          \begin{itemize}
+              \item points are not arranged on a regular two-dimensional grid;
+              \item the number of points can vary between observations;
+              \item the point order does not contain semantic information;
+              \item the point distribution is sparse and non-uniform;
+              \item the measurements are directly related to scene geometry.
+          \end{itemize}
+
+    \item The unordered nature of a point cloud means that an encoder should
+          produce the same representation regardless of the order in which the
+          points are presented. This property is commonly referred to as
+          permutation invariance.
+
+    \item Applying a standard dense convolution directly to the raw points is
+          not straightforward. A convolution expects data arranged on a regular
+          grid, whereas a point cloud consists of irregularly sampled
+          coordinates.
+
+    \item LiDAR encoders therefore first convert the point cloud into a
+          representation that is more suitable for neural-network processing.
+          Common choices include:
+          \begin{itemize}
+              \item individual point features;
+              \item three-dimensional voxels;
+              \item vertical pillars;
+              \item range-view images;
+              \item projected BEV representations.
+          \end{itemize}
+
+    \item The selected representation determines which geometric information is
+          preserved and which information is discarded. For example, voxelisation
+          provides a regular spatial structure but introduces discretisation.
+
+    \item In this thesis, the LiDAR point cloud is represented using voxels and
+          processed with sparse spatial operations. The voxelisation process is
+          described next.
+
+\end{itemize}
+
+
+\subsection{Voxelisation}
+\label{sec:voxelisation}
+
+\begin{itemize}
+
+    \item Voxelisation divides the three-dimensional space around the vehicle
+          into a regular grid of volumetric cells. A three-dimensional cell is
+          called a \emph{voxel}, which is short for volumetric pixel.
+
+    \item Let the point-cloud range be
+
+          \[
+              [x_{\min},x_{\max}]
+              \times
+              [y_{\min},y_{\max}]
+              \times
+              [z_{\min},z_{\max}],
+          \]
+
+          and let the voxel size be
+
+          \[
+              (\Delta x,\Delta y,\Delta z).
+          \]
+
+          Each point can then be assigned to a discrete voxel index:
+
+          \[
+              \mathbf{v}_i
+              =
+              \left(
+              \left\lfloor
+              \frac{x_i-x_{\min}}{\Delta x}
+              \right\rfloor,
+              \left\lfloor
+              \frac{y_i-y_{\min}}{\Delta y}
+              \right\rfloor,
+              \left\lfloor
+              \frac{z_i-z_{\min}}{\Delta z}
+              \right\rfloor
+              \right).
+          \]
+
+    \item Several points can be assigned to the same voxel. The points within a
+          voxel must therefore be aggregated into a voxel feature.
+
+    \item A voxel feature can be constructed using:
+          \begin{itemize}
+              \item the mean of the point coordinates or attributes;
+              \item the maximum response of point-wise features;
+              \item a learned point-wise transformation followed by pooling;
+              \item relative coordinates with respect to the voxel centre or
+                    the mean point location.
+          \end{itemize}
+
+    \item The voxelisation process can be described conceptually as
+
+          \[
+              \text{point cloud}
+              \;\longrightarrow\;
+              \text{voxel assignment}
+              \;\longrightarrow\;
+              \text{voxel features}.
+          \]
+
+    \item Voxelisation provides a regular spatial structure. Neighbouring voxels
+          correspond to neighbouring regions in three-dimensional space, which
+          makes convolutional processing possible.
+
+    \item Voxelisation also introduces a quantisation effect.
+          \begin{itemize}
+              \item Points within the same voxel are represented together.
+              \item Fine geometric differences smaller than the voxel size may
+                    not be preserved.
+              \item Smaller voxels retain more detail but increase the number of
+                    possible spatial cells.
+              \item Larger voxels reduce computation but may remove geometric
+                    detail.
+          \end{itemize}
+
+    \item Most voxels in a driving scene are empty. A dense tensor containing
+          every possible voxel would therefore be highly inefficient.
+
+    \item Sparse voxel processing addresses this issue by storing only occupied
+          or active voxels. The representation can be written conceptually as a
+          set of active coordinates and corresponding features:
+
+          \[
+              \mathcal{V}
+              =
+              \left\{
+              \left(
+              \mathbf{v}_j,\mathbf{f}_j
+              \right)
+              \right\}_{j=1}^{M},
+          \]
+
+          where $M$ is the number of non-empty voxels.
+
+    \item Voxelisation and voxel encoding are related but distinct operations:
+          \begin{itemize}
+              \item voxelisation assigns points to spatial cells;
+              \item voxel encoding produces learned features for those cells;
+              \item sparse convolutional processing combines information between
+                    neighbouring active cells;
+              \item a middle encoder can subsequently convert the features into
+                    a BEV representation.
+          \end{itemize}
+
+\end{itemize}
+
+
+\subsection{Sparse Voxel Encoders}
+\label{sec:sparse-voxel-encoders}
+
+\begin{itemize}
+
+    \item A sparse voxel encoder processes the non-empty voxels while avoiding
+          dense computation in empty regions. A conceptual LiDAR pipeline is
+
+          \[
+              \text{points}
+              \;\longrightarrow\;
+              \text{voxels}
+              \;\longrightarrow\;
+              \text{voxel features}
+              \;\longrightarrow\;
+              \text{sparse encoder}
+              \;\longrightarrow\;
+              \text{LiDAR BEV features}.
+          \]
+
+    \item The first stage of a voxel encoder transforms the points within each
+          voxel into a common feature vector. This operation is sometimes
+          referred to as a voxel feature encoder.
+
+    \item A voxel feature encoder may apply a point-wise function to every point
+          and then aggregate the resulting point features:
+
+          \[
+              \mathbf{f}_{v}
+              =
+              \operatorname{Aggregate}
+              \left(
+              \left\{
+              \psi(\mathbf{p}_i)
+              \mid
+              \mathbf{p}_i\in v
+              \right\}
+              \right),
+          \]
+
+          where $\psi$ is a learned point-wise transformation and
+          $\operatorname{Aggregate}$ can be a permutation-invariant operation
+          such as mean or maximum pooling.
+
+    \item After voxel features have been constructed, sparse convolutions can
+          propagate information between neighbouring voxels.
+          \begin{itemize}
+              \item The convolution uses the spatial coordinates of active
+                    voxels.
+              \item Features from nearby occupied cells can interact.
+              \item Empty regions do not require the same computation as occupied
+                    regions.
+              \item Repeated layers increase the receptive field in the
+                    three-dimensional voxel grid.
+          \end{itemize}
+
+    \item Sparse convolutions can be divided conceptually into:
+          \begin{itemize}
+              \item operations that preserve the active spatial locations;
+              \item operations that change the active resolution;
+              \item operations that aggregate information into coarser spatial
+                    structures.
+          \end{itemize}
+
+    \item The sparse encoder can produce a three-dimensional feature volume.
+          For BEV-based perception, the vertical dimension is subsequently
+          collapsed or aggregated so that the features are represented on the
+          horizontal ground-plane grid.
+
+    \item This operation produces a LiDAR BEV feature map:
+
+          \[
+              \mathbf{F}_{\mathrm{LiDAR}}
+              \in
+              \mathbb{R}^{B\times C_{\mathrm{LiDAR}}
+              \times H_{\mathrm{BEV}}\times W_{\mathrm{BEV}}}.
+          \]
+
+          Each BEV cell corresponds to a horizontal region around the vehicle
+          and contains features derived from the LiDAR measurements assigned to
+          that region.
+
+    \item The resulting LiDAR BEV features preserve useful geometric
+          information, including:
+          \begin{itemize}
+              \item the spatial distribution of measured points;
+              \item approximate object surfaces and boundaries;
+              \item height-related information aggregated into feature channels;
+              \item local geometric context;
+              \item the presence or absence of measured structure.
+          \end{itemize}
+
+    \item Sparse voxel encoders are particularly suitable for autonomous-driving
+          scenes because LiDAR measurements are highly sparse relative to the
+          full three-dimensional space around the vehicle.
+
+    \item Their main advantages are:
+          \begin{itemize}
+              \item reduced computation in empty regions;
+              \item preservation of three-dimensional neighbourhood structure;
+              \item compatibility with convolutional feature extraction;
+              \item direct conversion into a spatial BEV representation.
+          \end{itemize}
+
+    \item Their main limitations include:
+          \begin{itemize}
+              \item loss of information caused by voxel quantisation;
+              \item computational cost when the voxel resolution is very fine;
+              \item variation in point density across range and object surfaces;
+              \item the need to select an appropriate spatial range and voxel size.
+          \end{itemize}
+
+    \item In the proposed multi-sensor architecture, the LiDAR encoder produces
+          a BEV feature map that can be spatially aligned with the camera BEV
+          feature map. The two representations can then be fused before being
+          processed by the shared BEV encoder.
+
+\end{itemize}
+
+
+\subsection{Alternative LiDAR Representations}
+\label{sec:alternative-lidar-representations}
+
+\begin{itemize}
+
+    \item Voxel-based processing is not the only way to represent LiDAR data.
+          Alternative approaches preserve different aspects of the point cloud
+          and have different computational requirements.
+
+    \item \textbf{Point-based encoders} process the points directly.
+          \begin{itemize}
+              \item They can preserve fine geometric detail and avoid explicit
+                    voxel quantisation.
+              \item Point-wise transformations and permutation-invariant
+                    aggregation are required.
+              \item Neighbourhood construction can be computationally expensive.
+              \item The irregular structure of the data makes efficient spatial
+                    processing more difficult.
+          \end{itemize}
+
+    \item \textbf{Pillar-based encoders} group points according to their
+          horizontal $(x,y)$ coordinates while collapsing the vertical
+          dimension at an early stage.
+          \begin{itemize}
+              \item The resulting representation is a two-dimensional grid.
+              \item Standard 2D convolutions can be applied efficiently.
+              \item Pillars are often computationally cheaper than full
+                    three-dimensional voxels.
+              \item Explicit vertical structure is reduced compared with a
+                    three-dimensional voxel representation.
+          \end{itemize}
+
+    \item \textbf{Range-view encoders} project points into the coordinate system
+          of the LiDAR sensor.
+          \begin{itemize}
+              \item The point cloud is represented as a range image.
+              \item Each image location can contain range, intensity, and other
+                    point attributes.
+              \item Standard image-processing architectures can then be used.
+              \item The projection can create distortions and may not preserve
+                    ground-plane relationships as directly as a BEV
+                    representation.
+          \end{itemize}
+
+    \item \textbf{Point--voxel hybrid encoders} combine direct point processing
+          with structured voxel processing.
+          \begin{itemize}
+              \item Point-based components can preserve local geometric detail.
+              \item Voxel-based components provide efficient spatial aggregation.
+              \item The two representations can be fused at an intermediate
+                    stage.
+              \item The resulting architecture is more flexible but also more
+                    complex.
+          \end{itemize}
+
+    \item \textbf{Direct BEV encoders} project or aggregate points directly onto
+          the horizontal ground-plane grid.
+          \begin{itemize}
+              \item They provide a representation that is immediately suitable
+                    for BEV processing.
+              \item They are computationally efficient.
+              \item Information about the vertical structure may be compressed
+                    or encoded into feature channels.
+          \end{itemize}
+
+    \item The main trade-off between these representations concerns the balance
+          between geometric detail, spatial regularity, and computational cost.
+          \begin{itemize}
+              \item Point-based methods preserve irregular geometric detail.
+              \item Voxel-based methods provide a regular three-dimensional
+                    structure.
+              \item Pillar-based methods provide efficient two-dimensional
+                    processing.
+              \item Range-view methods exploit the sensor's natural projection.
+              \item BEV methods simplify multimodal fusion by providing a common
+                    ground-plane representation.
+          \end{itemize}
+
+    \item The choice of LiDAR representation is therefore a design decision
+          rather than a universal requirement. In this thesis, voxel-based
+          sparse processing is used because it preserves useful three-dimensional
+          structure while producing a representation that can be aligned with
+          camera-derived BEV features.
+
+\end{itemize}
+
+\section{Prediction Objectives}\label{sec:prediction-objective}
+\begin{itemize}
+    \item The prediction objective defines how the discrepancy
+          between a model's output and a target is measured. It is
+          the function that produces the error signal driving gradient
+          descent. The choice of objective determines which
+          differences are penalised and which are ignored.
+
+    \item \textbf{Mean squared error (MSE)} penalises the squared
+          Euclidean distance:
+          \begin{equation}
+              \mathcal{L}_{\mathrm{MSE}}
+              = \frac{1}{d} \sum_{j=1}^{d}
+              (\hat{y}_j - y_j)^2.
+          \end{equation}
+          It treats all dimensions equally and is sensitive to the
+          absolute scale of the representations. Large deviations
+          are penalised disproportionately.
+
+    \item \textbf{Cosine distance} measures directional discrepancy:
+          \begin{equation}
+              \mathcal{L}_{\mathrm{cos}}
+              = 1 - \frac{\hat{\mathbf{y}}^{\mathsf{T}}
+              \mathbf{y}}{\lVert \hat{\mathbf{y}} \rVert_2
+              \, \lVert \mathbf{y} \rVert_2}.
+          \end{equation}
+          It is invariant to magnitude and measures only angular
+          alignment.
+
+    \item \textbf{Smooth L1 loss} (Huber loss) behaves like MSE for
+          small errors and like L1 for large errors. It is less
+          sensitive to outliers and commonly used in bounding box
+          regression.
+
+    \item The choice matters for what the model learns. MSE forces
+          the model to match both direction and magnitude. Cosine
+          distance requires only directional agreement and is
+          indifferent to scale. In self-supervised pretraining, this
+          determines whether the model must learn correct feature
+          magnitudes or only their relative orientation.
+\end{itemize}
+
+\section{Representation Collapse and SIGReg, vicrec, variance and covariance, stop grad and ema }\label{sec:collapse}
+\begin{itemize}
+    \item \textbf{Representation collapse} occurs when different inputs
+          produce nearly identical feature vectors, rendering the
+          representation uninformative.
+    \item \textbf{Dimensional collapse} occurs when features occupy only a
+          low-dimensional subspace of the available representation space, even
+          if individual vectors differ.
+    \item Common prevention mechanisms include stop-gradient operations on the
+          target branch, EMA target encoders, and explicit variance or
+          covariance regularisation (e.g.\ VICReg, Barlow Twins).
+    \item \textbf{SIGReg} regularises feature distributions by testing
+          whether random one-dimensional projections of the representation
+          follow a Gaussian reference distribution. The test statistic
+          compares the empirical characteristic function of the projected
+          features with the Gaussian characteristic function using numerical
+          integration.
+    \item A collapsed representation concentrates its projected values near
+          zero, producing a characteristic function close to one everywhere
+          and a high test statistic. A well-spread, approximately Gaussian
+          distribution produces a low statistic.
+    \item SIGReg can be evaluated over different populations:
+    \begin{itemize}
+        \item A \emph{pooled} population treats all sampled BEV cells across
+              the batch as one set.
+        \item A \emph{within-sample} population evaluates cells within each
+              sample independently.
+        \item A \emph{cross-sample} population groups corresponding spatial
+              regions and tests their distribution across the batch.
+        \item A \emph{global-embedding} population applies the same test to
+              one summary vector per frame.
+    \end{itemize}
+    \item Projections are evaluated in chunks to limit memory usage.
+          Occupancy information can restrict the evaluated population to
+          spatial regions containing LiDAR evidence.
+\end{itemize}
+
+

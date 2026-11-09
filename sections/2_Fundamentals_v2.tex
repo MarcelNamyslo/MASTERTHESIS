@@ -1,0 +1,113 @@
+\chapter{Fundamentals}\label{sec:fundamentals}
+
+This chapter introduces only the concepts required to understand the proposed BEVFusion-JEPA pretraining method. It first describes the multi-sensor BEV representation, then introduces representation learning, JEPA, masking, prediction, and collapse prevention.
+
+\subsection{Learning Setup and Motivation}\label{sec:learning-setup}
+\begin{itemize}
+    \item \textbf{Supervised learning}: models learn from input--label pairs for tasks such as 3D object detection and semantic segmentation.
+    \item In advanced driver-assistance systems, labels such as 3D bounding boxes and semantic maps are expensive to produce at scale.
+    \item \textbf{Self-supervised learning}: the data provides the supervision signal, for example through masked prediction, without requiring task-specific labels.
+    \item Self-supervised pretraining complements supervised learning by producing transferable representations for downstream tasks; it does not replace downstream task training.
+    \item Reinforcement learning requires reward signals and real-world interaction, which motivates learning useful representations before policy learning.
+\end{itemize}
+
+\subsection{Multi-Sensor Bird's-Eye-View Representation}\label{sec:bev}
+\begin{itemize}
+    \item Bird's-eye view (BEV) represents the scene on an aligned spatial grid, allowing camera and LiDAR features to be fused cell by cell.
+    \item The camera branch processes multi-view images with an image backbone, neck, and lift--splat view transformation, producing an 80-channel camera BEV map.
+    \item The LiDAR branch voxelizes the point cloud and processes the voxels with a sparse middle encoder, producing a 256-channel LiDAR BEV map.
+    \item \texttt{ConvFuser} concatenates the aligned camera and LiDAR maps. The fused map is then processed by the SECOND backbone and the SECONDFPN neck.
+    \item The resulting dense BEV representation has the form $(B,C,H,W)$ and contains 512 channels in the configured model. The spatial grid can, for example, have dimensions $180\times180$.
+    \item The occupancy map contains the number of LiDAR points in each BEV cell. It is computed by \texttt{points\_to\_occupancy} from raw point measurements and is used for masking, loss weighting, and optional SIGReg filtering.
+    \item The pretraining adapter can freeze the camera and LiDAR input encoders through the \texttt{freeze\_input\_encoders} configuration. The fusion layer, BEV backbone, and neck remain the representation-learning components.
+\end{itemize}
+
+\subsection{Neural Network Components}\label{sec:building-blocks}
+
+\subsubsection{Convolutions and Receptive Fields}\label{sec:receptive-field}
+\begin{itemize}
+    \item A convolution applies a learnable kernel over local spatial neighborhoods. Kernel size, stride, and padding determine the output resolution and receptive field.
+    \item Stacked convolutions in the SECOND backbone enlarge the receptive field and aggregate spatial context across the BEV grid.
+    \item A $1\times1$ convolution changes the channel dimension without directly aggregating neighboring cells. It is used for channel projection in \texttt{ConvFuser}, the predictor, and the optional projector.
+    \item Sparse convolutions process non-empty voxel locations efficiently in the LiDAR branch before the representation becomes a dense BEV map.
+\end{itemize}
+
+\subsubsection{Normalization Layers}\label{sec:normalization}
+\begin{itemize}
+    \item Batch normalization computes per-channel statistics over the batch and spatial dimensions. It is part of the configured BEV encoder and the optional projector.
+    \item Group normalization computes statistics over groups of channels and is independent of batch size. It is used in the convolutional JEPA predictor.
+    \item \texttt{ChannelLayerNorm} normalizes the channels independently at each spatial cell to zero mean and unit variance. This can obscure feature-scale collapse from a distribution-based regularizer.
+    \item The configured SECONDFPN output ends with BatchNorm and ReLU, so the encoder output can be used directly by the prediction and SIGReg objectives. An optional projector is available when a different encoder output, such as a LayerNorm output, requires a separate regularization space.
+\end{itemize}
+
+\subsubsection{Projection and Pooling Heads}\label{sec:projection}
+\begin{itemize}
+    \item \texttt{BEVProjector} is an optional $1\times1$ convolution followed by BatchNorm. It maps encoder features into a separate space for prediction or regularization.
+    \item \texttt{BEVClsToken} summarizes the target BEV feature map into one embedding per frame. It uses a linear input projection, a learnable query, and attention pooling.
+    \item The CLS embedding is not used for cell-wise prediction. It provides an additional population for the optional \texttt{cls\_token} SIGReg term.
+\end{itemize}
+
+\subsection{Representation Learning and Self-Supervised Learning Families}\label{sec:representation}
+\begin{itemize}
+    \item Representation learning maps high-dimensional sensor observations to a compact latent space that preserves useful spatial and semantic information.
+    \item A representation can be evaluated by its downstream detection performance, linear-probe performance, or intrinsic measures such as effective rank when these analyses are performed.
+    \item \textbf{Contrastive methods} attract positive pairs and repel negative pairs.
+    \item \textbf{Non-contrastive methods} avoid explicit negative pairs through architectural asymmetry or regularization.
+    \item \textbf{Reconstructive methods} decode masked input content, usually in input space.
+    \item \textbf{Predictive methods} predict a target representation from another view or partially observed representation.
+    \item BEVFusion-JEPA is non-contrastive and predictive: it predicts masked BEV features in latent space, without negative pairs or pixel-level reconstruction.
+\end{itemize}
+
+\subsection{Joint-Embedding Predictive Architecture}\label{sec:jepa}
+\begin{itemize}
+    \item A JEPA contains a context encoder, a target encoder, and a predictor. An optional projector maps representations into the space used by the objective.
+    \item The context branch receives partially masked camera and LiDAR BEV maps. The target branch receives the corresponding unmasked maps.
+    \item In this implementation, both branches call the same BEV encoder with shared parameters. The target branch is not an EMA copy by default.
+    \item Camera and LiDAR cells hidden from the context branch are replaced by separate learnable mask tokens.
+    \item The predictor receives the context representation together with the binary hidden-cell mask and predicts the target representation at every BEV cell.
+    \item This implementation operates on a single keyframe. It learns spatial structure but does not perform temporal multi-frame prediction.
+\end{itemize}
+
+\subsection{BEV Masking Strategies}\label{sec:bev-masking}
+\begin{itemize}
+    \item A \texttt{BEVMask} contains boolean camera and LiDAR masks with shape $(B,H,W)$. A value of \texttt{True} indicates that the corresponding cell is hidden from the context branch.
+    \item \textbf{Block masking}: the BEV grid is divided into coarse blocks, such as $8\times8$ cells, and the selected block mask is expanded to the full resolution.
+    \item \textbf{Shared block masking}: the same blocks are hidden in both modalities, requiring the context branch to infer missing spatial content from the jointly available information.
+    \item \textbf{Independent block masking}: camera and LiDAR use separately sampled block masks.
+    \item \textbf{Modality dropout}: one complete modality is hidden while the other remains visible.
+    \item \textbf{Occupancy-aware masking}: empty and non-empty blocks are identified from the LiDAR occupancy map and masked independently. This prevents sparse scenes from rarely hiding object-containing regions.
+    \item Masking modes and their probabilities are configurable and can be sampled independently for each sample in a batch.
+\end{itemize}
+
+\subsection{Prediction Objective}\label{sec:prediction-objective}
+\begin{itemize}
+    \item The predictor is a convolutional network composed of $3\times3$ convolution, GroupNorm, and GELU blocks followed by a final $1\times1$ convolution.
+    \item The hidden-cell mask is concatenated as an additional input channel, allowing the predictor to distinguish visible and hidden locations.
+    \item The primary prediction objective is mean squared error between the predicted and target BEV features.
+    \item The prediction loss is evaluated only at hidden cells; visible cells do not contribute to the masked prediction objective.
+    \item When occupancy is available, empty and non-empty hidden cells can receive separate loss weights. This allows the objective to emphasize spatial regions containing LiDAR evidence.
+    \item The total objective combines prediction and regularization losses:
+    \begin{equation}
+        \mathcal{L}=\lambda_{\mathrm{pred}}\mathcal{L}_{\mathrm{pred}}+\lambda_{\mathrm{SIGReg}}\mathcal{L}_{\mathrm{SIGReg}}.
+    \end{equation}
+\end{itemize}
+
+\subsection{Representation Collapse and SIGReg}\label{sec:collapse}
+\begin{itemize}
+    \item \textbf{Representation collapse} occurs when different inputs produce nearly identical feature vectors.
+    \item \textbf{Dimensional collapse} occurs when features occupy only a low-dimensional subspace, even if they are not completely identical.
+    \item Common prevention mechanisms include stop-gradient operations, EMA target encoders, and variance or covariance regularization. These mechanisms are alternatives; they should not be presented as components of the current implementation unless enabled by configuration.
+    \item \texttt{DenseSIGRegLoss} regularizes the feature distribution by comparing characteristic functions of random one-dimensional projections with a Gaussian reference distribution.
+    \item The \texttt{pooled} mode evaluates sampled BEV cells as one population. The \texttt{within\_sample} mode evaluates spatial populations within each sample.
+    \item The \texttt{cross\_sample} mode groups corresponding spatial regions and evaluates their distribution across the batch. An optional FIFO queue adds detached features from previous batches to increase the population size.
+    \item The optional \texttt{cls\_token} mode applies the same distributional principle to one global embedding per frame.
+    \item SIGReg projections are evaluated in chunks to limit memory use. Occupancy-aware filtering can restrict the within-sample population to spatial blocks containing sufficient LiDAR evidence.
+\end{itemize}
+
+\subsection{Evaluation Concepts}\label{sec:evaluation-concepts}
+\begin{itemize}
+    \item Downstream evaluation measures whether pretrained BEV representations improve a task-specific detector, using metrics such as mAP and NDS when applicable.
+    \item A linear probe evaluates whether useful information is accessible without substantially updating the representation encoder.
+    \item Effective rank measures the number of effectively used feature directions and can be used as an intrinsic indicator of dimensional collapse when reported.
+    \item The thesis distinguishes between encoder features, predicted hidden-cell features, global CLS embeddings, and final detector outputs.
+\end{itemize}

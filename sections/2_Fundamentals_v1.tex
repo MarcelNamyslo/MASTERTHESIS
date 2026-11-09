@@ -1,0 +1,112 @@
+\chapter{Fundamentals}\label{sec:fundamentals}
+
+\subsection{Neural Network Building Blocks}\label{sec:building-blocks}
+
+\subsubsection{Convolutions and Receptive Fields}\label{sec:receptive-field}
+\begin{itemize}
+    \item Standard two-dimensional convolution, including kernel size, stride, and padding.
+    \item $1\times1$ convolutions as channel projections as used in \textbf{BEVProjector} and \textbf{ConvFuser}.
+    \item Receptive fields and how stacked convolutions in the SECOND backbone aggregate spatial context.
+    \item Sparse convolutions, briefly, as used by \texttt{pts\_middle\_encoder} for LiDAR voxel processing.
+\end{itemize}
+
+\subsubsection{Normalization Layers}\label{sec:normalization}
+\begin{itemize}
+    \item Batch normalization (BatchNorm) computes per-channel statistics over the batch and spatial dimensions; it is used in SECONDFPN and the projector.
+    \item Group normalization (GroupNorm) computes statistics over channel groups independently of batch size. In this work, BatchNorm is replaced by GroupNorm through \texttt{\_replace\_bev\_batchnorm\_with\_groupnorm}.
+    \item Layer normalization over channels, implemented by \texttt{ChannelLayerNorm}, produces zero-mean, unit-variance features for each spatial cell. This can interact poorly with SIGReg because normalization can hide collapse.
+    \item The choice of normalization matters: BatchNorm followed by ReLU at the SECONDFPN output means that no projector is required by default, whereas LayerNorm would require one.
+\end{itemize}
+
+\subsubsection{MLP Heads and Projection Layers}\label{sec:projection}
+\begin{itemize}
+    \item Linear projection implemented with a $1\times1$ convolution, as in \texttt{BEVProjector}, which consists of a convolution followed by BatchNorm.
+    \item Projection layers map encoder features into a separate space for the prediction loss and SIGReg.
+    \item The \texttt{BEVClsToken} head applies global pooling followed by a linear layer to obtain a representation-level embedding.
+\end{itemize}
+
+\subsection{Loss Functions and Similarity Measures}\label{sec:losses}
+\begin{itemize}
+    \item Mean squared error (MSE), used as the prediction loss through \texttt{\_masked\_mse}.
+    \item Cosine similarity, used to monitor prediction quality through \texttt{\_masked\_cosine\_similarity}, and cosine loss as an alternative objective through \texttt{\_masked\_cosine\_loss}.
+    \item Spatial masking of losses: losses are computed only over hidden BEV cells.
+\end{itemize}
+
+\subsection{Learning Paradigms}\label{sec:paradigms}
+
+\subsubsection{Supervised Learning}
+\begin{itemize}
+    \item Supervised learning uses input--label pairs for task-specific training, such as detection and segmentation.
+    \item In ADAS, creating labels such as bounding boxes and semantic maps requires substantial manual annotation.
+\end{itemize}
+
+\subsubsection{Unsupervised and Self-Supervised Learning}
+\begin{itemize}
+    \item Unsupervised learning discovers structure in data without labels, for example through clustering or density estimation.
+    \item Self-supervised learning generates its own supervision signal from the data, using objectives such as masked prediction and contrastive learning.
+    \item Self-supervised learning is not a replacement for supervised learning. It is commonly used as a pretraining stage that produces transferable representations for downstream tasks.
+    \item Reinforcement learning requires reward signals and real-world trials, which motivates the search for label-free pretraining methods.
+\end{itemize}
+
+\subsection{Representation Learning}\label{sec:representation}
+\begin{itemize}
+    \item Representation learning aims to map high-dimensional inputs to a compact and informative latent space.
+    \item Desirable representations preserve geometry, encode semantics, and capture relevant dynamics.
+    \item Representation quality can be evaluated through downstream performance, such as mAP and NDS, linear probing, and intrinsic measures such as effective rank.
+    \item The foundation-model paradigm consists of pretraining followed by fine-tuning on downstream tasks with fewer labels.
+\end{itemize}
+
+\subsection{Self-Supervised Learning Families}\label{sec:ssl-families}
+\begin{itemize}
+    \item \textbf{Contrastive methods} (SimCLR and MoCo) attract positive pairs and repel negative pairs; they require data augmentation and negative sampling.
+    \item \textbf{Non-contrastive methods} (BYOL, VICReg, and Barlow Twins) avoid negative pairs through asymmetry or regularization.
+    \item \textbf{Generative or reconstructive methods} (MAE) decode masked input pixels and therefore operate in input space.
+    \item \textbf{Joint-embedding predictive methods} (JEPA) predict representations in latent space rather than reconstructing input pixels.
+    \item The approach studied in this thesis is non-contrastive and predictive, operating in latent space.
+\end{itemize}
+
+\subsection{Collapse in Self-Supervised Learning}\label{sec:collapse}
+\begin{itemize}
+    \item Representation collapse occurs when the encoder maps all inputs to the same vector, producing a trivial solution.
+    \item Dimensional collapse occurs when representations span only a low-dimensional subspace.
+    \item Prevention strategies include stop-gradient operations, an exponential-moving-average (EMA) target encoder, and variance or covariance regularization.
+    \item SIGReg, implemented by \texttt{DenseSIGRegLoss}, tests whether projected feature distributions are Gaussian through their characteristic function. It operates on random one-dimensional projections and is chunked over spatial groups using pooled, within-sample, cross-sample, and \texttt{cls\_token} modes.
+\end{itemize}
+
+\subsection{World Models and JEPA}\label{sec:world-models}
+\begin{itemize}
+    \item A world model learns a compressed internal model of environment dynamics.
+    \item A representation model learns useful features, a world model captures how the environment evolves, and an action model selects policies or actions.
+    \item JEPA is a representation model within this framework: it learns spatial and temporal structure rather than policies.
+    \item Spatial JEPA predicts representations for masked regions in a single frame, whereas temporal JEPA predicts representations across multiple frames.
+\end{itemize}
+
+\subsection{Joint-Embedding Predictive Architecture (JEPA)}\label{sec:jepa}
+\begin{itemize}
+    \item \textbf{Context encoder}: processes a partially masked input.
+    \item \textbf{Target encoder}: processes the full, unmasked input, using shared weights or an EMA copy.
+    \item \textbf{Predictor}: maps context representations to target representations in latent space.
+    \item \textbf{Projector (optional)}: maps both sides into the space used for the prediction loss and regularization.
+    \item Masking is applied in latent space rather than directly to the input.
+    \item The prediction objective is the MSE between predicted and target features over masked regions.
+    \item SIGReg is applied to projected target features to prevent collapse.
+    \item Learnable mask tokens replace masked input regions.
+\end{itemize}
+
+\subsection{Multi-Sensor BEV Perception}\label{sec:bev}
+\begin{itemize}
+    \item Bird's-eye view (BEV) provides a unified spatial representation for multi-sensor fusion.
+    \item The camera branch consists of an image backbone, neck, and LSS-based lift--splat view transform, producing an 80-channel BEV map.
+    \item The LiDAR branch voxelizes the point cloud and applies a sparse encoder to produce a 256-channel BEV map.
+    \item The branches are fused by channel concatenation through \texttt{ConvFuser}, followed by the shared SECOND BEV backbone and the SECONDFPN neck, producing a 512-channel fused feature map.
+    \item The BEV grid is an aligned spatial grid, for example $180\times180$, covering the point-cloud range.
+    \item The occupancy grid stores the per-cell LiDAR point count through \texttt{points\_to\_occupancy}; it is used for occupancy-aware masking and weighted loss computation.
+\end{itemize}
+
+\subsection{Masking Strategies for BEV-JEPA}\label{sec:bev-masking}
+\begin{itemize}
+    \item Block masking hides coarse spatial blocks, such as $8\times8$ regions, with masks shared or sampled independently for each modality.
+    \item Modality dropout masks an entire camera or LiDAR branch for a sample.
+    \item Occupancy-aware masking independently masks a fixed ratio of non-empty and empty blocks, following the AD-L-JEPA strategy.
+    \item Masking-mode probabilities are configurable and can be sampled independently for each sample in a batch.
+\end{itemize}

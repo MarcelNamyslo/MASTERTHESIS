@@ -1,0 +1,10 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces \relax }}{8}{figure.caption.16}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces \relax }}{9}{figure.caption.18}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Three configurations of a two-dimensional embedding space. \textbf {Left:} Complete collapse --- all inputs map to the same region regardless of class. \textbf {Centre:} Dimensional collapse --- inputs differ but are confined to a one-dimensional subspace (dashed line). \textbf {Right:} No collapse --- distinct classes occupy separate regions and both dimensions are used.}}{14}{figure.caption.19}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Conceptual overview of a Joint-Embedding Predictive Architecture. The context branch receives only a partial observation and predicts the representation of a target produced by the target branch. The two representations are compared in latent space. The dashed arrow indicates that the target representation may be detached from the prediction-loss gradient.}}{22}{figure.caption.29}%
+\contentsline {figure}{\numberline {2.5}{\ignorespaces A spatial feature map contains a feature vector at every spatial location. The feature map has $C$ channels and spatial dimensions $H\times W$. For transformer-based processing, the spatial locations can be flattened into $HW$ tokens, while the feature dimension is retained as the token embedding dimension.}}{33}{figure.2.5}%
+\contentsline {figure}{\numberline {2.6}{\ignorespaces \relax }}{35}{figure.2.6}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }

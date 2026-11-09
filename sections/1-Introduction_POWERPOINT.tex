@@ -1,0 +1,48 @@
+\section{Introduction}\label{sec:introduction}
+
+
+\subsection{Motivation}\label{sec:motivation}
+% - Raw sensor data in abundance: camera, LiDAR, radar recorded continuously at 10--20 Hz
+%   (at Daimler Truck and in public research).
+% - Only a fraction is labelled; label frequency != recording frequency
+%   (nuScenes: keyframes annotated at 2 Hz, sensors run at 12--20 Hz).
+% - Labelling is expensive, slow and ambiguous: 3D boxes drawn by hand, per frame/sensor/scene.
+%   -> Figure: ambiguous nuScenes labelling example (the one from the mini kick-off).
+% - Every new task = new labels = start over.
+% - Core question: How do we extract value from large amounts of unlabelled driving data?
+
+\subsection{Problem Statement}\label{sec:problem}
+% - Self-supervised representation learning as pretraining for downstream tasks
+%   (detection, BEV segmentation, planning).
+% - The representation must encode geometry (where?), semantics (what?) and dynamics (how does it move?).
+% - Geometry + semantics can be learned from single frames (spatial masking);
+%   dynamics requires time (temporal masking).
+% - Preliminary internal experiments: sensible latent structure, but no objective reference point
+%   -> switch to public data (nuScenes) + established benchmarks.
+%   !! Public thesis: clarify with supervisor what may be shown from Daimler Truck data.
+
+\subsection{Research Questions}\label{sec:rq}
+% Main RQ (kick-off slide 30):
+%   How must a JEPA architecture for automotive multi-sensor data be designed so that the learned
+%   representations are competitive on downstream tasks, and what does the transition from spatial
+%   to spatio-temporal masking contribute?
+% Suggested sub-questions (each should map to one results section):
+%   RQ1  Which design choices (masking location/strategy, leakage protection, target encoder,
+%        predictor, regularisation) are decisive for a competitive spatial BEV-JEPA?
+%   RQ2  Does temporal masking improve downstream performance over spatial-only pretraining?
+%   RQ3  How label-efficient is the pretrained representation (1% / 10% / 100% labels)?
+
+\subsection{Contributions}\label{sec:contributions}
+% Placeholder -- fill in once results exist. Candidates:
+% - BEV-JEPA: a multimodal (camera + LiDAR) JEPA in BEV space built on BEVFusion.
+% - Analysis of information leakage in convolutional JEPA encoders + countermeasure.
+% - Systematic ablation of anti-collapse strategies (SIGReg modes / VICReg / EMA) in BEV space.
+% - Spatio-temporal extension and evaluation on nuScenes.
+
+\subsection{Scope}\label{sec:scope}
+% In scope:  architecture + ablation study on nuScenes; spatial masking; spatio-temporal extension;
+%            evaluation via downstream tasks and label budget.
+% Out of scope: own world model g, action model / VLA, planning system, real-time/deployment.
+
+\subsection{Outline}\label{sec:outline}
+% One sentence per chapter.

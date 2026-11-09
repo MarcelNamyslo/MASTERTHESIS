@@ -1,0 +1,155 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Background}
+\label{sec:background}
+Struktur: SDV trend → industry urgency → multimodal perception → data problem → labeling dilemma → representations as solution
+
+
+\paragraph{Why software-defined vehicles matter.}
+\begin{itemize}
+    \item The automotive industry is undergoing a fundamental architectural transformation, transitioning from distributed electronic control units (ECUs) to centralized high-performance computing (HPC) platforms
+    \item Traditional architecture: dozens of dedicated ECUs, each responsible for a single function (braking, adaptive cruise control, lane keeping, infotainment)
+    \item Emerging architecture: a small number of powerful compute domains connected by high-speed networks
+    \item For perception, this centralization is decisive as all sensor streams become accessible to a single software stack. THis makes cross-modal fusion and ML-based processing architecturally feasible
+    \item PAPER: ``The Rise of the Software-Defined Vehicle'' \url{https://arxiv.org/pdf/2605.30001}
+\end{itemize}
+
+\paragraph{Industry urgency and Daimler Truck.}
+\begin{itemize}
+    \item The shift to SDVs is no longer confined to research, it is an industry reality
+    \item IAA Transportation 2026 in Hannover: software-defined commercial vehicles and SAE Level~4 autonomous driving were central themes
+    \item Daimler Truck and Volvo Group have founded the joint venture Coretura (2025) to develop a shared SDV platform and a dedicated truck operating system
+    \item Competition is intensifying rapidly: over 460 Chinese enterprises exhibited at IAA 2026; companies such as GAC/Pony.ai presented the T9 Robotruck (13 cameras, 9 LiDAR sensors, 3 radars) with series production announced before end of 2026
+    \item Underscores the urgency for established OEMs to accelerate AI-driven perception and autonomy capabilities
+	\item Dazu noch interessant: Consumer Electronics Show CES 2026 -> CES 2026 confirmed SDVs have entered industrialization phase (siehe \url{https://berlin.cwiemeevents.com/articles/ces-2026-overview})
+\end{itemize}
+
+\paragraph{Multimodal perception and sensor fusion.}
+\begin{itemize}
+    \item Reliable environment perception is the foundation of both ADAS and autonomous driving
+    \item Modern commercial vehicles use diverse set of sensor modalities: cameras, radar, LiDAR, ultrasonic sensors, GPS, and inertial measurement units
+    \item Each modality has different characteristics: measurement rate, spatial resolution, range, and accuracy
+    \item Das hier nur optional: Cameras provide dense visual information but lack direct depth; LiDAR yields precise 3D geometry but is spatially sparse; radar excels at velocity estimation and works in adverse weather but offers limited angular resolution
+    \item Fusing these heterogeneous data streams into a coherent scene understanding is a central challenge, complicated by differences in data rate, coordinate frame, spatial density, and noise characteristics
+    \item Important ADAS functions: lane keeping, adaptive cruise control, emergency braking depend on the quality of this fusion
+    \item Data-driven perception models based on machine learning are increasingly used to address the fusion challenge, but they introduce a dependency on large-scale annotated training data
+\end{itemize}
+
+\paragraph{The data problem in ADAS development.}
+\begin{itemize}
+    \item Development of modern perception systems is fundamentally data-driven
+    \item Fleet vehicles generate vast amounts of sensor recordings
+    \item In current ADAS workflows, recorded driving data is used for resimulation and real-world replay to evaluate system quality
+    \item Typically, only scenarios in which the vehicle's software thresholds were triggered (a braking event, a lane departure warning) are retained and analyzed
+    \item However, many safety-relevant scenes are not detected by existing software triggers as a near-miss, an unusual obstacle, a complex construction zone may go entirely unnoticed in the data
+    \item For specific test scenarios, only particular scene types are relevant. These must first be found within the recordings and stored in a structured manner
+    \item In a vast collection of sensor recordings of terabytes of data hard to find these relevant scenes 
+    \item If data is stored without any metadata or structured representation, it becomes nearly impossible to query, compare, or retrieve similar scenes
+\end{itemize}
+
+\paragraph{Trucking: monotony and rare events.}
+\begin{itemize}
+    \item In the commercial trucking domain, the data problem is further amplified
+    \item Vast majority of recorded driving is just right lane, highway, uniform speed, for hours ohne ende
+    \item The events that actually matter for safety such as cut-ins, emergency braking, unusual obstacles, construction zones are extremely rare
+    \item This results in heavily imbalanced datasets
+    \item ML models trained on such data learn the majority distribution well but fail on precisely the critical minority cases that matter most for safety
+    \item PAPER: COOOL benchmark --- ``Challenge Of Out-Of-Label'' \url{https://arxiv.org/abs/2412.05462}
+\end{itemize}
+
+\paragraph{The labeling dilemma.}
+\begin{itemize}
+    \item To make recorded sensor data usable for ML-based perception, it must be annotated. So position, dimensions, and orientation for every object in every frame
+    \item This annotation process is extremely labor-intensive and costly and requires manual effort
+    \item Even well-known datasets (nuScenes, KITTI, Waymo) annotate only a small fraction of the total captured data
+    \item PAPER: ``A Survey on Autonomous Driving Datasets'' \url{https://arxiv.org/abs/2401.01454}
+    \item Labels provide a strong supervisory signal as they tell the model in which direction its outputs must shift to adjust its weights and learn relevant features
+    \item Model weights are randomly initialized at the start of training; without sufficient labels, the training process is inefficient and unstable
+    \item Labeling everything is prohibitively expensive and does not scale
+    \item Labeling at random misses the rare events that matter most for safety
+    \item This raises two practical questions:
+    \begin{enumerate}
+        \item \textbf{Where to label:} How to find the relevant, unusual, or safety-critical scenes? Which data is worth annotating?
+        \item \textbf{How to be label-efficient:} How to reduce the amount of labeled data needed to train a perception model to a given quality level?
+    \end{enumerate}
+\end{itemize}
+
+\paragraph{Representations as a path forward.}
+\begin{itemize}
+    \item Learned representations might address both questions
+    \item A representation is a compact, structured encoding that captures the fused information from all sensor modalities of a driving scene
+    \item If such representations can be learned without manual annotation (self-supervised, from raw sensor data), they open two complementary directions:
+    \begin{itemize}
+        \item \textbf{Queryable data:} Representations make recorded data searchable and comparable, makes identification of similar scenes possible, as well as detection of outliers, and targeted selection of what to annotate based on content rather than chance
+        \item \textbf{Label-efficient training:} Representations learned from unlabeled data provide a strong initialization (pretraining) for downstream perception tasks. The model has already captured scene structure before seeing any labels. Papers have shown comparable quality with significantly fewer annotations
+    \end{itemize}
+    \item The core question of this thesis: how can such representations be learned from multimodal sensor data without manual annotation?
+    \item While both directions motivate the work equally, the evaluation focuses on label-efficient training, where established benchmarks allow reproducible assessment/comparison
+    \item Evaluation of representations for scene retrieval and data selection is considered as future work
+\end{itemize}
+
+
+\section{Problem Statement}
+\label{sec:problem}
+
+\begin{itemize}
+    \item Perception models require large labeled datasets, but annotation does not scale with the volume of sensor data collected by modern fleet vehicles
+    \item In the trucking domain: data is dominated by monotonous highway driving; safety-critical events are severely underrepresented and difficult to locate
+    \item Without structured representations of scenes, it is not possible to search, compare, or select relevant data for annotation in a targeted manner
+    \item Training perception models from scratch on labeled data alone is inefficient---a model that has already learned scene structure from unlabeled data can achieve comparable quality with far fewer labels
+    \item \textbf{This thesis} develops a framework that learns representations from multimodal sensor data (cameras and LiDAR) without manual annotation, enabling both targeted data selection and label-efficient pretraining for downstream perception tasks
+\end{itemize}
+
+
+\section{Research Questions}
+\label{sec:rq}
+
+Main research question:
+
+\begin{quote}
+    \textit{How can representations of traffic scenes be learned from multimodal sensor data that enable both targeted data selection and label-efficient training of perception models?}
+\end{quote}
+
+\noindent Sub-questions:
+
+\begin{enumerate}
+    \item[\textbf{RQ1}] Which design choices (masking strategy, leakage protection, target encoder update, predictor architecture, regularization) are decisive for learning competitive spatial representations in BEV space using a JEPA?
+    \item[\textbf{RQ2}] Does extending the framework with temporal masking across consecutive frames improve downstream representation quality compared to spatial-only pretraining?
+    \item[\textbf{RQ3}] How label-efficient is the pretrained representation? Can comparable downstream performance be achieved with only 10\% or even 1\% of the labeled training data?
+\end{enumerate}
+
+
+\section{Objectives}
+\label{sec:objectives}
+
+\begin{enumerate}
+    \item Develop a JEPA-based framework that learns scene representations from multimodal sensor data (camera + LiDAR) without manual labels, and evaluate on standard autonomous driving benchmarks
+    \item Extend the framework with temporal context across consecutive frames and demonstrate that incorporating scene dynamics improves representation quality
+    \item Show that pretraining with the learned representations enables comparable downstream perception quality with 70--80\% fewer labels than training from scratch
+    \item \textit{(Stretch goal)} Transfer the framework to Daimler Truck data and incorporate radar as an additional modality
+\end{enumerate}
+
+
+\section{Contributions}
+\label{sec:contributions}
+
+\begin{enumerate}
+    \item \textbf{Spatial BEV-JEPA:} A framework for learning multimodal scene representations from individual sensor frames in bird's-eye view space, without manual annotation
+    \item \textbf{Temporal extension:} Extension to capture scene dynamics across consecutive frames through spatio-temporal masking
+    \item \textbf{Label efficiency analysis:} Systematic evaluation of the annotation reduction achievable through self-supervised pretraining on downstream perception tasks
+    \item \textbf{Regularization study:} Empirical comparison and validation of anti-collapse regularization methods (including SigReg) for stable representation learning in BEV space
+\end{enumerate}
+
+
+\section{Thesis Structure}
+\label{sec:outline}
+
+\begin{itemize}
+    \item \textbf{Chapter~2 --- Fundamentals:} Learning paradigms, representation learning, relevant architectures, multi-sensor perception
+    \item \textbf{Chapter~3 --- Previous Work:} Related approaches, comparative analysis, research gap
+    \item \textbf{Chapter~4 --- Methodology:} Architecture, masking strategies, regularization, training procedure
+    \item \textbf{Chapter~5 --- Evaluation:} Experimental setup, spatial + temporal results, label efficiency experiments
+    \item \textbf{Chapter~6 --- Discussion:} Interpretation, limitations, lessons learned
+    \item \textbf{Chapter~7 --- Conclusion and Outlook:} Summary, future directions
+\end{itemize}
