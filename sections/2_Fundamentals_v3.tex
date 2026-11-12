@@ -12,115 +12,173 @@ framework, prediction objectives, and collapse prevention.
 
 \section{Learning signals and supervision}\label{sec:learning-signals}
 
-\paragraph{Learning Signals}
+\subsection{Learning Signals}\label{sec:learning-signal-def}
 \begin{itemize}
-      \item a learning signal is any information that
-          indicates how the current representation or prediction should change
-          in order to become more useful for the intended objective.
-            \item Provides the connection between the observed data, the desired
-                  behaviour of the model and the parameter updates which are performed during
-                  optimisation.
-            \item In this sense, a learning signal represents an incentive for the
-                  model to solve its task. It rewards some changes in the model's
-                  predictions or representations and penalises others according to a predefined function.
-            \item A learning signal can describe an error, a similarity, a preference,
-                  a constraint, or a structural relationship in the data. It therefore
-                  does not have to be derived from explicit human annotation and can be desgined from the data itself.
-            \item The quality of a learning signal depends on whether it is informative
-                  for the desired task, sufficiently precise to guide optimisation, and
-                  aligned with the properties that the learned representation should
-                  preserve.
-            \item In representation learning the signal determines which information is
-                  reinforced, which variation is ignored, and which shortcuts the model
-                  may learn.
-            \item Whether the task actually solved by the model corresponds to the task
-                  it is intended to solve depends strongly on the design of the learning
-                  signal, the model architecture, and their interaction. Even a model
-                  trained with a formally correct objective can learn an unintended
-                  shortcut if the objective or architecture permits it.
-            \item In practice, a learning signal is often expressed through an objective
-                  function that compares a model output with a target or evaluates a
-          desired property of the representation.
+
+    \item Training a neural network means adjusting its parameters over many
+          iterations so that the model produces outputs that are useful for a
+          specified objective.
+
+     \item At the start, the parameters may be randomly
+          initialised or inherited from pretraining and the outputs carry
+          no meaning. So in either case the model
+          has not yet been adapted to the objective of the current task.
+
+    \item A learning signal is the information that indicates the model,
+          at each step, how its current output should change. It
+          provides the direction for parameter updates and is what
+          turns an untrained model into a useful one.
+     
+      \item In this sense, a learning signal represents an incentive for
+          the model to solve its task. It rewards some changes in the
+          model's predictions and penalises others according to a
+          predefined function. Without such a signal, the model would
+          have no basis for deciding which outputs are preferable to others. 
+
+
+    \item The signal can take different forms. It can describe an error
+          between a prediction and a target, a similarity between two
+          outputs, a constraint, or a structural relationship in the
+          data. It therefore does not have to be derived from explicit
+          human annotation.
+
+    \item Its design has direct consequences. The signal determines
+          which information the model retains, which variation it
+          ignores, and which shortcuts it may exploit. 
+
+\item Even a formally
+          correct objective can produce a useless model if the signal
+          admits trivial solutions.
+
+    \item The following subsections introduce two broad ways of constructing a
+          learning signal:
+          \begin{itemize}
+              \item from externally provided targets in supervised learning;
+              \item from relationships and constraints derived from the data in
+                    self-supervised learning.
+          \end{itemize}
+
 \end{itemize}
 
-\paragraph{Supervised Learning}
-\begin{itemize}
-            \item Supervised Learning ist konkrete Form eines Learning Signal
-            \item Paare aus input und label geben vor, welches ergebniss das Modell erzeugen soll
-            \item Annotation repräsentiert also die gewünschte Modellaufgabe.
-            \item Modell erzeugt eine Prediction. Eine Loss Function vergleicht diese Prediction mit dem Label.
-                  Der resultierende Fehler steuert die Parameterupdates.
-            \item modell lernt also to map inputs to outputs by optimising a loss function that
-                  measures the discrepancy between predictions and targets.
-            \item Loss funktion kann verschieden aufgebaut sein, Klassisch als MSE $(y_pred - y_true)^2$ oder bei vektoren richtungs basiert (cos loss)
-            \item The choice of the loss function determines which discrepancies are
-                  treated as important and therefore shapes the learning signal. For
-                  prediction and target vectors $\hat{\mathbf{y}},\mathbf{y}\in
-                  \mathbb{R}^{d}$, mean squared error (MSE) penalises the squared
-                  Euclidean difference:
-                  \begin{equation}
-                  \mathcal{L}_{\mathrm{MSE}}
-                  =
-                  \frac{1}{d}\sum_{j=1}^{d}
-                  \left(\hat{y}_j-y_j\right)^2.
-                  \end{equation}
-                  In contrast, cosine distance measures the angular discrepancy between
-                  the two vectors:
-                  \begin{equation}
-                  \mathcal{L}_{\mathrm{cos}}
-                  =
-                  1-
-                  \frac{\hat{\mathbf{y}}^{\mathsf{T}}\mathbf{y}}
-                  {\lVert\hat{\mathbf{y}}\rVert_2
-                  \lVert\mathbf{y}\rVert_2}.
-                  \end{equation}
-                  It is therefore less sensitive to differences in magnitude and focuses
-                  primarily on the directional alignment of the representations.
-            \item The principle behind reducing this loss is that an ML model consists of a chain of derivable functions. In deep learning there are layers, which consistes of nodes, which then again consits of activation functions which produce an output.
-            \item These functions can be nudged into reducing the loss by adjusting the parameters of each function in the chain. 
-            \item This is typically achieved through gradient-based optimisation, where the gradient of the loss with respect to each parameter indicates how to change that parameter to reduce the loss.
-            \item The chain of moving the input through the network until the output, computing the loss and computing the derivations wr. to the loss back through the network functions until the input is back propagation
-            \item \begin{figure}[htbp]
-                        \centering
-                        \includegraphics[width=\textwidth]{images/GDC.png}
-                        \caption{}
-                        \label{fig:gradient-descent}
-                  \end{figure}
-            \item In advanced driver-assistance systems, labels sind often 3D bounding
-                  boxes, segmentations oder 2d karten segmentation.
-            \item are expensive to produce at scale.
-            \item motiviert ohne explizite labels zu lernen und stattdessen implizite learn signale zu erzeugen.
-            \item Dieses implizite signal engineering liegt in den daten selbst
-\end{itemize}
 
-\paragraph{Self-Supervised Learning}
+\subsection{Supervised Learning}\label{sec:supervised}
 \begin{itemize}
-            \item \textbf{Self-supervised learning}: 
+
+    \item In supervised learning, the learning signal comes from
+          human-annotated labels. Each training sample consists of an
+          input and a corresponding target that specifies the desired
+          output.
+
+    \item The model produces a prediction. A loss function compares
+          this prediction with the target, and the resulting error
+          drives the parameter update. The model therefore learns to
+          map inputs to outputs by minimising the discrepancy between
+          predictions and targets.
+
+    \item The mechanism behind this update is gradient-based
+          optimisation. A neural network is a chain of differentiable
+          functions. The gradient of the loss with respect to each
+          parameter indicates how to adjust that parameter to reduce
+          the error. Back-propagation computes these gradients
+          efficiently by propagating the error backward through the
+          network.
+
+    \item The annotations define the task. In autonomous driving,
+          typical labels include 3D bounding boxes, semantic
+          segmentation maps, or occupancy grids. Each label type
+          encodes a different aspect of the scene and produces a
+          different learning signal.
+
+    \item Supervised learning provides a strong and direct signal:
+          the target is fixed, external to the model, and
+          unambiguous. The model can reduce the loss only by producing
+          predictions that match the given labels more closely.
+
+    \item However, producing these labels at scale is expensive.
+          Annotating 3D bounding boxes or dense segmentation maps for
+          driving data requires significant manual effort. This cost
+          motivates approaches that can construct a learning signal
+          without explicit annotation.
+\end{itemize}      
+
+\subsection{Self-Supervised Learning}
+\begin{itemize} 
             \item Self-Supervised Learning erzeugt das Learning Signal aus der Struktur der Daten selbst statt externe händisch kreierte Labels zu verwenden.
             \item Aus den Daten heraus werden targets oder auch constraints konstruiert
             \item Bekanntestes Beispiel: Inputs maskieren, model fehlende information vorhersagen lassen
-            \item Welche SSL Formen es gibt kommt später in Kapitel 2.6
-            \item Beide Ansätze, supervised und unsupervised erzeugen ein Learning Signal, sie unterscheiden sich  darin, woher dieses Signal stammt.
+            \item The original observation provides the reference, even though no human has annotated the missing content
+
+            \item Other self-supervised learning signals can be derived from:
+            \begin{itemize}
+                  \item relationships between neighbouring spatial regions;
+                  \item agreement between different views of the same observation;
+                  \item consistency between temporally adjacent frames;
+                  \item relationships between different sensor modalities;
+                  \item prediction of visible or unobserved parts of an observation;
+                  \item statistical properties of the learned representation.
+            \end{itemize}
+            
+            \item Beide Ansätze, supervised und self-supervised erzeugen ein Learning Signal, sie unterscheiden sich  darin, woher dieses Signal stammt.
            
             \item wie kann datenstruktur als quelle des signals sein? möögliche ideen hier:
-                  \item räumlich benachbarte Regionen stehen miteinander in Beziehung
+            \begin{itemize}      
+            \item räumlich benachbarte Regionen stehen miteinander in Beziehung
                   \item verschiedene Ansichten enthalten gemeinsame Information
                   \item zeitlich benachbarte Frames weisen konsistente Strukturen auf
                   \item ein Teil der Repräsentation kann aus sichtbaren oder alternativen Informationen vorhergesagt werden,
                   \item semantisch relevante Features sollten bestimmte statistische Eigenschaften besitzen.
-            
-            \item Die Hoffnung die man bei SSL hat ist, dass das Model semantische und 
-            sttrukturelle informationen aus den Daten lernt und wesenttliche eigenschaften kodieren kann
+            \end{itemize}
+
+
+            \item Die Hoffnung bzw. das ziel das man bei SSL hat ist, dass das Model semantische und 
+            sttrukturelle informationen aus den Daten lernt und wesenttliche eigenschaften kodieren kann without
+          requiring task-specific annotations during pretraining.
 
             \item wie stehen sl UND sll zu einander?:
+            \begin{itemize} 
                   \item SSL alleinstehend nicht in der Lage für ML typische tasks
                   \item GLeichzeitig ist bei SL das Modell zu Beginn mit random gewichten initialisiert 
                   \item SSL kann als Vorstufe oder Ergänzung zu Supervised Learning betrachtet werden. 
                   \item siehe Bild drunter
                   \item Self-supervised pretraining complements supervised learning by producing transferable representations for downstream tasks
-                  \item Ersätzt nicht downstream task training
+                  \item Self-supervised pretraining is not itself a complete solution for downstream perception tasks. It produces an initial representation that can subsequently be fine-tuned or evaluated with task-specific supervised objectives.
                   \item Sondern gibt eine "günstige" start initialisierung.
+                  \end{itemize}
+            \item This pretraining-and-transfer paradigm is related to the foundation
+                  model concept, in which a model is pretrained on broad unlabelled
+                  data and adapted to one or more downstream tasks. 
+                   \item The different ways of constructing self-supervised learning signals
+          lead to different self-supervised learning families, which are
+          introduced in Section~\ref{sec:ssl-families}.          
+% \item Self-supervised pretraining does not usually replace downstream
+%       task-specific training. Instead, it learns a reusable representation
+%       that can later be fine-tuned or evaluated on different tasks.
 
+% \item This pretraining-and-transfer setting is closely related to the
+%       foundation-model paradigm. A foundation model is generally pretrained
+%       on broad and diverse data and is subsequently adapted to one or more
+%       downstream tasks.
+
+% \item Self-supervised learning is one common way to construct the pretraining
+%       signal for a foundation model. However, the two concepts are not
+%       synonymous: not every self-supervised model is a foundation model, and
+%       foundation models may also use supervised, weakly supervised,
+%       multimodal, or mixed objectives.
+
+% \item The main motivation is transferability and label efficiency. If the
+%       pretrained encoder already captures useful semantic, geometric, or
+%       structural information, a downstream task can achieve competitive
+%       performance with fewer task-specific annotations.
+
+% \item In autonomous driving, this is particularly relevant because labels
+%       such as 3D bounding boxes, semantic maps, or occupancy annotations are
+%       expensive to create.
+
+% \item The different ways of constructing self-supervised learning signals
+%       lead to different learning families, which are introduced in
+%       Section~\ref{sec:ssl-families}.
+
+% \end{itemize}'
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -133,6 +191,7 @@ framework, prediction objectives, and collapse prevention.
 
 
 \section{Representation Learning}\label{sec:representation}
+\subsection{Latent representations}
 \begin{itemize}
     \item Frage zuerst: in section davor ging es darum wie modelle  von daten lernen
            Und woher das learning signal kommt. 
@@ -163,13 +222,15 @@ framework, prediction objectives, and collapse prevention.
              Die räumliche Anordnung dieser Punkte kodiert Ähnlichkeit: Inputs die semantische oder strukturelle Eigenschaften teilen clustern zusammen, 
              während unrelated Inputs auseinandergedrückt werden.
       \item[]%
-      \item Wichtig zuletzt: Verdeutlichen dass man in der ML Welt sehr oft zwischen latenten space und input space unterscheidet und dies eine rießen AUswirkung
-            auf die architektur und das training hat. Beispeilsweise kann man zwei Bilder direkt in der Input ebene vergleichen, in dem man beispeilsweise pixelweise die EUklidishe distanz bestimmt, 
-            Gleichzeitig kann man aber auch die latente representation bestimmen, in dem man auf dem reelllen Zahlenvektor die Euklidishche distanz bestimmt
+      
 \begin{center}
     \includegraphics[width=0.5\textwidth]{images/embedding.png}
 \end{center}
 
+\subsection{Input space and latent space}
+\item Wichtig zuletzt: Verdeutlichen dass man in der ML Welt sehr oft zwischen latenten space und input space unterscheidet und dies eine rießen AUswirkung
+            auf die architektur und das training hat. Beispeilsweise kann man zwei Bilder direkt in der Input ebene vergleichen, in dem man beispeilsweise pixelweise die EUklidishe distanz bestimmt, 
+            Gleichzeitig kann man aber auch die latente representation bestimmen, in dem man auf dem reelllen Zahlenvektor die Euklidishche distanz bestimmt
       \item ALs nächstes erklären warum man nicht einfach im input space bleibt/mit ihm arbeitet und weshalb man eine representation lernen will:
       \item Rohe sensor observations sind unpassend für trainingstasks aus diesen drei gründen:
       \item 1. First, they are high-dimensional: a single camera image contains millions of pixel values, most of which are redundant. 
@@ -201,25 +262,269 @@ framework, prediction objectives, and collapse prevention.
       \item Andere Ansätze wie contrastive learning oder predictive learning erzeugen das trainingssignal direkt aus der representation und dem input selbst, 
       ohne dass ein decoder benötigt wird. SIehe spätere section 26
       \item Als nächstes die in der literatur wichtigen genannten eigenschaften von representations erklären:  Linear separability, Invariance, Equivariance, Transferability, Non Collapse
+     
+\subsection{Representations for autonomous driving}
       \item Jetzt Bezug zu uns und ADAS/Fahrszenarien:
-    \item A good BEV representation should encode geometry (distances, object
+    \item A good representation for ADAS should encode geometry (distances, object
           extents), semantics (object categories, scene context), and when
           temporal data is available, dynamics (motion, interaction).
-    \item Ist nicht einfach die qualität von Representations zu evaluieren
+    \item Ist nicht einfach die qualität von Representations zu evaluieren und diese drei eigentschaften zu bemessen
     \item grundsätzlich kann man sie extrinsically through downstream
           task performance or linear-probe accuracy evaluieren
-    \item oder intrinsically through measures such as effective rank.
-    \item Dann den context zu foundation models und foundation models selbst erklären 
-    \item erklären und welche rolle representation learning in foundation models spielt
-    \item In the foundation-model paradigm, a representation encoder is
-          pretrained on unlabelled data and then fine-tuned for specific
-          downstream tasks with fewer labels.
-    \item The key advantage is label efficiency. Annotating 3D bounding boxes or semantic maps for driving data is expensive and time-consuming.
-           If the encoder already captures geometry, semantics, and dynamics from pretraining, fine-tuning requires far fewer annotated samples to reach competitive performance.
-    \item This paradigm motivates the architectures explored in this thesis.
-          JEPA treats the representation $z$ as the explicit training objective during pretraining, 
-          and the quality of $z$ directly determines downstream task performance.
+    \item oder intrinsically through measures such as effective rank oder loss oder feature variance
+    \item Transferability is an important property because the same representation
+      may support multiple downstream tasks, such as 3D object detection,
+      occupancy prediction, tracking, or motion forecasting.
+
+%     \item Dann den context zu foundation models und foundation models selbst erklären 
+%     \item erklären und welche rolle representation learning in foundation models spielt
+%     \item In the foundation-model paradigm, a representation encoder is
+%           pretrained on unlabelled data and then fine-tuned for specific
+%           downstream tasks with fewer labels.
+%     \item The key advantage is label efficiency. Annotating 3D bounding boxes or semantic maps for driving data is expensive and time-consuming.
+%            If the encoder already captures geometry, semantics, and dynamics from pretraining, fine-tuning requires far fewer annotated samples to reach competitive performance.
+%     \item This paradigm motivates the architectures explored in this thesis.
+%           JEPA treats the representation $z$ as the explicit training objective during pretraining, 
+%           and the quality of $z$ directly determines downstream task performance.
 \end{itemize}
+
+
+\newpage
+\section{Self-Supervised Learning Families}\label{sec:ssl-families}
+
+\subsection{Objective-Based Classification}
+\label{sec:ssl-objectives}
+
+\begin{itemize}
+
+    \item Self-supervised learning methods differ primarily in how they
+          construct the learning signal and which relationship they impose
+          on the data or on the learned representations.
+
+    \item The objective determines what the model is encouraged to preserve.
+          For example, a reconstruction objective may preserve input-level
+          details, whereas a latent-space objective may prioritise semantic
+          or structural relationships.
+
+    \item The following classification distinguishes four commonly discussed
+          objective families:
+          \begin{itemize}
+              \item reconstructive methods;
+              \item contrastive methods;
+              \item non-contrastive methods;
+              \item predictive representation methods.
+          \end{itemize}
+
+    \item These categories should not be interpreted as completely
+          mutually exclusive architectural classes. A method may combine
+          several of these principles. For example, a predictive method may
+          also use a non-contrastive latent-space objective.
+
+    \item The classification used here follows the distinction between
+          reconstruction, contrastive learning, non-contrastive learning,
+          and predictive representation learning discussed in recent
+          literature~cite{dutta2025ssl}. Earlier work often used a simpler
+          distinction between generative and contrastive approaches
+          cite{liu2020ssl}.
+
+\end{itemize}
+% %%% MEIN ERSTER ENTWURF
+% \begin{itemize}
+%       \item  zwei Perspektiven muss unterschieden werden:
+%       \item Was wird optimiert?
+%       \item  Reconstructive methods, Contrastive methods, Non-contrastive methods, Predictive representation methods
+%       \item Wie ist die Architektur aufgebaut?
+%       \item Zum Beispiel Joint-Embedding, Generative Architecture oder JEPA.
+%       \item Beide Achsen sind wichtig: Das Trainingsobjektiv bestimmt, welche 
+%       Informationen die Representation bewahrt; die Architektur bestimmt, wo 
+%       der Vergleich stattfindet und welche Komponenten benötigt werden.
+%       \item Table XX summarises the mapping.
+% \end{itemize}
+% \begin{itemize}
+%             \item SSL constructs a learning signal from the data rather than from human created labels 
+%             \item different SSL families differ in how they construct this learning signal 
+%             and how to define the desired relationships between inputs, targets, and learned representations.
+%             \item Zentrale Frage ist also wie dieses LErnsignal erzeugt wird?
+%             \item Ganz wichtig daraus folgt: design choices entscheiden welche information von der representation preserved wird und welche verworfen werden.
+%             \item the biggest challenge is to design the training objective such that it produces a learning signal,
+%             which gives the model the incentive to produce representations, which then again are able to capture
+%             the desired information.
+%             \item As an intuitiv example, you could supervise train a model to detect cars in images, so in each training step the gt label shows
+%             the model how wrong it was in its prediciton, which then gives the model the incentive to change its parameters so that in the next step
+%             it will be more likely to detect cars correctly. This is a very direct and strong learning signal.
+%             \item Hier die erwartungen klar machen:
+%             \begin{itemize}
+%             \item       Supervised ist task spezifisch
+%             \item       SSL ist task agnostic, es gibt keine labels, die dem model zeigen wie es die gewünschte aufgabe lösen soll.
+%                         Vielmehr encodiert representation semantische und strukturelle informationen, die dann downstream für verschiedene tasks genutzt werden können. -> Foudnation models
+%             \end{itemize}
+%            \item Die entscheidende Herausforderung besteht also darin, ein Trainingsobjektiv zu formulieren,   das auch ohne Labels ein ausreichend starkes Lernsignal erzeugt,
+%           welches das Modell dazu bringt, nützliche Representations zu produzieren.
+
+%           \item LeCun (hier den link noch einbauen) führt in seinem Paper ``A Path Towards Autonomous Machine Intelligence'' eine Unterscheidung
+%           von drei grundlegenden Architekturtypen für SSL ein, die sich darin unterscheiden, was encodiert wird, wo verglichen wird,
+%           und  wie das Lernsignal entsteht.
+% \end{itemize}
+
+
+
+
+              
+\subsection{Generative Methoden or reconstructive methods}
+\begin{itemize}
+    \item Generative Methoden trainieren ein Modell fehlende oder korrumpierte
+          Eingangsinformation zu rekonstruieren.
+    \item Das Trainingsobjektiv ist dabei im Input-Space definiert
+    \item Das Modell soll die originalen Pixel Tokens oder Signalwerte wiederherstellen.
+    \item Ein typisches Beispiel ist der Masked Autoencoder (MAE)~\cite{he2022mae}:
+          Teile des Bildes werden maskiert, der Encoder verarbeitet die sichtbaren Patches,
+          und ein Decoder rekonstruiert die fehlenden Pixel.
+    \item Lernsignal ist hier der Rekonstruktionsfehler:
+          \[
+              \mathcal{L} = D(\hat{y},\; y)
+          \]
+    \item Da das Modell Pixel rekonstruieren muss,
+          wird es ermutigt, auch low-level Details zu erhalten (Also so was wie Texturen,
+          Beleuchtung, Rauschen.)
+     \item Die resultierenden Representations sind daher oft weniger semantisch
+          und erfordern typischerweise aufwändiges Fine-Tuning
+          auf semantischen Downstream-Tasks~\cite{assran2023ijepa}.
+\end{itemize}
+
+\subsection{Kontrastive Methoden}
+\begin{itemize}
+    \item Kontrastive Methoden trainieren ein Modell dazu ähnliche Eingaben von
+          unähnlichen zu unterscheiden.
+    \item Zwei augmentierte Views desselben Bildes bilden ein positives Paar
+          und sollen ähnliche Representations erhalten.
+    \item Views verschiedener Bilder bilden negative Paare
+          und sollen in verschiedene Regionen des Representation-Space abgebildet werden.
+    \item Das Lernsignal entsteht hier durch das Zusammenziehen positiver
+          und Auseinanderschieben negativer Paare im Embedding-Space.
+    \item Typische Vertreter sind SimCLR~\cite{chen2020simclr}
+          und MoCo~\cite{he2020moco}.
+    \item Das Modell lernt verschiedene Ansichten derselben Szene trotz kleiner Veränderungen 
+          ähnlich darzustellen. Dadurch konzentriert es sich stärker auf die 
+          wesentlichen semantischen Informationen und weniger auf nebensächliche Details.
+  \end{itemize}
+
+\subsubsection{Non-Contrastive Methods}
+\label{sec:ssl-non-contrastive}
+
+\begin{itemize}
+
+    \item Non-contrastive methods encourage the representations of related
+          observations to agree without explicitly using negative pairs.
+
+    \item For example, two augmented views of the same observation are
+          processed by the model, and their representations are encouraged
+          to become similar.
+
+    \item An agreement objective alone admits a trivial solution: the model
+          could map every input to the same constant representation. In this
+          case, all positive pairs would agree, but the representation would
+          contain no useful information.
+
+    \item Non-contrastive methods therefore require additional mechanisms
+          that discourage collapse, such as:
+          \begin{itemize}
+              \item stop-gradient operations;
+              \item architectural asymmetry;
+              \item slowly updated target encoders;
+              \item variance or covariance regularisation.
+          \end{itemize}
+
+    \item Examples include BYOL~\cite{grill2020byol},
+          DINO~\cite{caron2021dino}, and
+          VICReg~\cite{bardes2021vicreg}.
+
+    \item The absence of negative pairs does not mean that these methods
+          lack a comparison objective. They still compare representations,
+          but the learning signal is based on agreement between related
+          observations rather than on explicit separation from negative
+          examples.
+
+\end{itemize}
+
+\subsubsection{Predictive Representation Methods}
+\label{sec:ssl-predictive}
+
+\begin{itemize}
+
+    \item Predictive representation methods learn by predicting an
+          unobserved, masked, future, or otherwise related representation
+          from available information.
+
+    \item In contrast to reconstructive methods, the prediction target is
+          not the original input signal. Instead, the target is a learned
+          representation produced by an encoder.
+
+    \item The objective is therefore defined in latent space:
+
+          \[
+              \mathcal{L}_{\mathrm{pred}}
+              =
+              D\!\left(
+              \widehat{\mathbf{z}}_{t},
+              \mathbf{z}_{t}
+              \right).
+          \]
+
+    \item For example, a model may use a visible part of an observation to
+          predict the representation of a hidden spatial region. The target
+          may also correspond to:
+          \begin{itemize}
+              \item a future observation;
+              \item another sensor modality;
+              \item another view of the same scene;
+              \item an unobserved part of the current observation.
+          \end{itemize}
+
+    \item Because the objective is defined in latent space, the model does
+          not need to reproduce every pixel, point measurement, or
+          sensor-specific detail. It only needs to predict the information
+          retained by the target representation.
+
+    \item Predictive representation learning is the broader objective
+          category. A Joint-Embedding Predictive Architecture (JEPA) is a
+          specific approach within this category.
+
+    \item JEPA is introduced separately in Section~\ref{sec:jepa}. The
+          present section only positions JEPA within the broader family of
+          predictive representation methods.
+
+\end{itemize}
+
+\begin{itemize}
+
+    \item These objective families differ in the type of relationship that
+          they impose on the data and the learned representations.
+
+    \item Reconstructive methods compare predictions with the input signal,
+          whereas contrastive, non-contrastive, and predictive methods
+          generally compare learned representations in latent space.
+
+    \item Latent-space objectives do not require the model to reproduce the
+          complete input. However, they may admit degenerate solutions in
+          which the representation contains little or no information about
+          the input.
+
+    \item Representation collapse is therefore discussed next. The
+          subsequent JEPA section then introduces the predictive
+          representation architecture used in this thesis.
+
+\end{itemize}
+
+\begin{itemize}
+     \item Hier entscheiden wo da bild am besten reinkommt, entweder hier die stärken und schwächen hinter den methoden erklären, oder später
+          wenn ich erkläre warum wir uns für jepa entschieden haben.
+      \item[]%
+       \begin{center}
+    \includegraphics[width=0.5\textwidth]{images/contrastive_vs_regularized.png}
+\end{center}
+\end{itemize}
+
+
 
 \section{Representation Collapse}\label{sec:collapse-definition}
 
@@ -369,441 +674,380 @@ framework, prediction objectives, and collapse prevention.
 \end{figure}
 
 \begin{itemize}
-    \item The specific mechanisms used to prevent collapse ---
+    \item The specific mechanisms used to prevent collapse
           including stop-gradient, EMA target encoders, and explicit
-          regularisation --- are detailed in
+          regularisation are detailed in
           Section~\ref{sec:collapse-prevention}.
 \end{itemize}
 
-\newpage
-\section{Self-Supervised Learning Families}\label{sec:ssl-families}
+\section{Multi-Sensor Bird's-Eye-View Representation}
+\label{sec:bev}
 
 \begin{itemize}
-      \item  zwei Perspektiven muss unterschieden werden:
-      \item Was wird optimiert?
-      \item Zum Beispiel Rekonstruktion, Ähnlichkeit oder Vorhersage.
-      \item Wie ist die Architektur aufgebaut?
-      \item Zum Beispiel Joint-Embedding, Generative Architecture oder JEPA.
-      \item Beide Achsen sind wichtig: Das Trainingsobjektiv bestimmt, welche 
-      Informationen die Representation bewahrt; die Architektur bestimmt, wo 
-      der Vergleich stattfindet und welche Komponenten benötigt werden.
-      \item Table XX summarises the mapping.
+
+    \item Autonomous-driving systems rely on multiple sensor modalities to
+          perceive the surrounding environment. Common modalities include
+          cameras, LiDAR, and radar. This thesis focuses on camera--LiDAR
+          fusion; radar is not used as an input modality in the experiments.
+
+    \item A camera records a dense two-dimensional array of pixels. For an RGB
+          image, the observation can be represented as a tensor of size
+          $H\times W\times3$. Cameras provide rich appearance and semantic
+          information, but a pixel does not directly specify the
+          three-dimensional position of the observed object.
+
+    \item Camera pixels can nevertheless be interpreted geometrically as
+          viewing rays originating from the camera centre. Without additional
+          depth information, a pixel identifies a viewing direction but not a
+          unique point in three-dimensional space.
+
+    \item LiDAR actively emits laser pulses and measures the reflected signals.
+          The resulting point cloud contains sparse three-dimensional points
+          with explicit range and depth information. Depending on the sensor,
+          the points may also contain additional attributes such as intensity
+          or timestamp.
+
+    \item LiDAR therefore provides direct information about distances, surfaces,
+          and spatial structure, whereas cameras primarily provide appearance,
+          semantic context, and visual cues about the scene.
+
+    \item Radar uses radio waves to measure properties such as distance and
+          relative, or radial, velocity. It can provide useful information
+          under adverse weather conditions and at long range. However, radar
+          returns are often sparse and ambiguous and typically have lower
+          angular and spatial resolution than camera and LiDAR measurements.
+          Radar is therefore outside the scope of this thesis.
+
+    \item Cameras provide dense visual observations containing rich appearance
+          and semantic information. LiDAR provides sparse three-dimensional
+          measurements with direct geometric and depth information.
+
+    \item The two modalities are therefore complementary. Camera data can
+          provide information about object appearance and semantic context,
+          whereas LiDAR data can provide explicit information about distances,
+          surfaces, and spatial structure.
+
+    \item Camera and LiDAR also have a compatible spatial interpretation.
+          Camera observations describe directions through viewing rays, while
+          LiDAR provides measured distances along emitted laser beams. Their
+          measurements are not identical, but both can be related to locations
+          in the surrounding three-dimensional scene.
+
+    \item This geometric relationship provides a suitable basis for
+          camera--LiDAR fusion. Radar can also be transformed into a common
+          coordinate system, but its measurement characteristics make the
+          association with camera rays and LiDAR points less direct. Its
+          lower spatial resolution, sparse returns, multipath effects, and
+          measurement ambiguities make radar fusion a separate problem that is
+          not considered here.
+
+    \item At the same time, camera and LiDAR observations differ substantially
+          in their data representation. Camera images are dense and arranged
+          on a regular two-dimensional grid, whereas LiDAR observations are
+          unordered and sparsely sampled three-dimensional point clouds.
+
+    \item The sensors are mounted at different positions on the vehicle and
+          initially express their measurements in different coordinate
+          systems. Sensor calibration is therefore required to relate the
+          observations to a common vehicle-centred, or ego, coordinate system.
+
+    \item These differences make direct fusion of the raw observations
+          impractical. The modalities must first be transformed into
+          representations that are compatible in both feature space and
+          spatial coordinate system.
+
+    \item Sensor fusion describes the combination of information from multiple
+          sensors. It may be performed at different stages of a processing
+          pipeline, including early fusion of raw data, intermediate fusion of
+          learned features, or late fusion of predictions.
+
+    \item A bird's-eye-view (BEV) representation describes the scene from a
+          top-down, vehicle-centred perspective. It is defined on a
+          two-dimensional grid covering a selected spatial region around the
+          vehicle.
+
+    \item Each BEV cell corresponds to a region in the horizontal ground plane
+          and stores a learned feature vector describing the scene at that
+          location.
+
+    \item BEV representations are particularly suitable for autonomous
+          driving because many perception tasks are naturally expressed in
+          vehicle-centred coordinates. Examples include three-dimensional
+          object detection, occupancy prediction, tracking, and motion
+          forecasting.
+
+    \item BEV also provides a common spatial reference for sensor fusion.
+          Camera and LiDAR features can be transformed into the same
+          vehicle-centred grid and fused at corresponding spatial locations.
+
+    \item The resulting fused representation combines the complementary
+          semantic and geometric information of the two sensor modalities.
+
+    \item In this thesis, the fused BEV feature map is the representation on
+          which JEPA pretraining operates. The context branch receives a
+          masked version of this representation, while the target branch
+          receives the corresponding complete representation.
+
 \end{itemize}
 
 
 
-\begin{itemize}
-            \item SSL constructs a learning signal from the data rather than from human created labels 
-            \item different SSL families differ in how they construct this learning signal 
-            and how to define the desired relationships between inputs, targets, and learned representations.
-            \item Zentrale Frage ist also wie dieses LErnsignal erzeugt wird?
-            \item Ganz wichtig daraus folgt: design choices entscheiden welche information von der representation preserved wird und welche verworfen werden.
-            \item the biggest challenge is to design the training objective such that it produces a learning signal,
-            which gives the model the incentive to produce representations, which then again are able to capture
-            the desired information.
+% \section{Multi-Sensor Bird's-Eye-View Representation}\label{sec:bev}
 
+% \begin{itemize}
+%     \item Autonomous driving systems operate on observations from multiple
+%           sensor modalities. Commonly used sensors include cameras, LiDAR, and
+%           radar. The exact sensor configuration differs between vehicle
+%           manufacturers and application scenarios.
 
-            \item As an intuitiv example, you could supervise train a model to detect cars in images, so in each training step the gt label shows
-            the model how wrong it was in its prediciton, which then gives the model the incentive to change its parameters so that in the next step
-            it will be more likely to detect cars correctly. This is a very direct and strong learning signal.
-            \item Hier die erwartungen klar machen:
-            \begin{itemize}
-            \item       Supervised ist task spezifisch
-            \item       SSL ist task agnostic, es gibt keine labels, die dem model zeigen wie es die gewünschte aufgabe lösen soll.
-                        Vielmehr encodiert representation semantische und strukturelle informationen, die dann downstream für verschiedene tasks genutzt werden können. -> Foudnation models
-            \end{itemize}
-           \item Die entscheidende Herausforderung besteht also darin, ein Trainingsobjektiv zu formulieren,   das auch ohne Labels ein ausreichend starkes Lernsignal erzeugt,
-          welches das Modell dazu bringt, nützliche Representations zu produzieren.
+%     \item These modalities provide complementary information but differ
+%           substantially in their data representation. A camera records a
+%           two-dimensional array of pixels, whereas LiDAR produces a sparse
+%           point cloud containing three-dimensional measurements. Radar
+%           provides measurements such as range, radial velocity, and often
+%           angular information, but usually at a lower spatial resolution than
+%           cameras or LiDAR.
 
-          \item LeCun (hier den link noch einbauen) führt in seinem Paper ``A Path Towards Autonomous Machine Intelligence'' eine Unterscheidung
-          von drei grundlegenden Architekturtypen für SSL ein, die sich darin unterscheiden, was encodiert wird, wo verglichen wird,
-          und  wie das Lernsignal entsteht.
-\end{itemize}
+%     \item A camera image can be represented as a tensor of size
+%           $H\times W\times3$ for an RGB image. For example, an image with a
+%           resolution of $300\times300$ pixels contains
+%           $300\cdot300\cdot3=270{,}000$ scalar colour values. These values are
+%           arranged according to the image plane and do not directly provide the
+%           three-dimensional position of the observed objects.
 
+%     \item LiDAR sensors emit laser pulses and measure the time or phase
+%           characteristics of the reflected signals. The resulting point cloud
+%           contains points with three-dimensional coordinates and, depending on
+%           the sensor, additional attributes such as intensity or timestamp.
+%           Compared with an image, a LiDAR point cloud is sparse, but it
+%           provides direct geometric and depth information.
 
+%     \item Radar uses radio waves to measure the distance and relative motion of
+%           objects. It is comparatively robust to adverse weather conditions and
+%           can detect objects at long range. However, radar measurements are
+%           generally less spatially detailed and more ambiguous than camera and
+%           LiDAR observations. Radar is therefore not used as an input modality
+%           in the experiments of this thesis, but it illustrates the broader
+%           variety of sensor modalities used in autonomous driving.
 
-\subsection{Objective-Based Perspective}\label{sec:ssl-gen-con}
+%     \item The different modalities cannot be fused reliably by simply
+%           concatenating their raw measurements. They differ in dimensionality,
+%           sparsity, coordinate system, measurement noise, and the type of
+%           information they provide. Sensor fusion therefore requires the
+%           modalities to be transformed into compatible representations.
 
-\begin{itemize}
-    \item Die verbreitetste Einteilung in der Literatur unterscheidet SSL-Methoden
-          nach ihrem Trainingsobjektiv in zwei Familien:
-          generative und kontrastive Ansätze~\cite{liu2020ssl}.
-\end{itemize}
+%     \item Sensor fusion describes the combination of information from
+%           multiple sensors. It can be performed at different stages of a
+%           processing pipeline. Early fusion combines raw or low-level
+%           features, late fusion combines predictions or decisions, and
+%           intermediate or deep fusion combines learned features at one or more
+%           intermediate layers.
 
-\paragraph{Generative Methoden or reconstructive methods}
-\begin{itemize}
-    \item Generative Methoden trainieren ein Modell fehlende oder korrumpierte
-          Eingangsinformation zu rekonstruieren.
-    \item Das Trainingsobjektiv ist dabei im Input-Space definiert
-    \item Das Modell soll die originalen Pixel Tokens oder Signalwerte wiederherstellen.
-    \item Ein typisches Beispiel ist der Masked Autoencoder (MAE)~\cite{he2022mae}:
-          Teile des Bildes werden maskiert, der Encoder verarbeitet die sichtbaren Patches,
-          und ein Decoder rekonstruiert die fehlenden Pixel.
-    \item Lernsignal ist hier der Rekonstruktionsfehler:
-          \[
-              \mathcal{L} = D(\hat{y},\; y)
-          \]
-    \item Da das Modell Pixel rekonstruieren muss,
-          wird es ermutigt, auch low-level Details zu erhalten (Also so was wie Texturen,
-          Beleuchtung, Rauschen.)
-     \item Die resultierenden Representations sind daher oft weniger semantisch
-          und erfordern typischerweise aufwändiges Fine-Tuning
-          auf semantischen Downstream-Tasks~\cite{assran2023ijepa}.
-\end{itemize}
+%     \item This thesis focuses on a camera--LiDAR fusion system. Cameras provide
+%           rich appearance and semantic information, while LiDAR provides
+%           explicit geometric information. Combining both modalities can
+%           therefore produce a representation that is more robust and
+%           informative than a representation based on either modality alone.
 
-\paragraph{Kontrastive Methoden}
-\begin{itemize}
-    \item Kontrastive Methoden trainieren ein Modell dazu ähnliche Eingaben von
-          unähnlichen zu unterscheiden.
-    \item Zwei augmentierte Views desselben Bildes bilden ein positives Paar
-          und sollen ähnliche Representations erhalten.
-    \item Views verschiedener Bilder bilden negative Paare
-          und sollen in verschiedene Regionen des Representation-Space abgebildet werden.
-    \item Das Lernsignal entsteht hier durch das Zusammenziehen positiver
-          und Auseinanderschieben negativer Paare im Embedding-Space.
-    \item Typische Vertreter sind SimCLR~\cite{chen2020simclr}
-          und MoCo~\cite{he2020moco}.
-    \item Das Modell lernt verschiedene Ansichten derselben Szene trotz kleiner Veränderungen 
-          ähnlich darzustellen. Dadurch konzentriert es sich stärker auf die 
-          wesentlichen semantischen Informationen und weniger auf nebensächliche Details.
-    \item DAS NOCH BESSER ERKLÄREN: Es gibt auch nicht-kontrastive Methoden
-          (z.\,B.\ BYOL~\cite{grill2020byol}, DINO~\cite{caron2021dino},
-          VICReg~\cite{bardes2021vicreg}). Diese nutzen keine negative Paare und können 
-          Collapse stattdessen durch architektonische Asymmetrie oder Regularisierung verhindern
-  \end{itemize}
+%     \item A bird's-eye-view (BEV) representation describes the scene from a
+%           top-down perspective. It is defined on a two-dimensional grid that
+%           covers a specified spatial region around the vehicle. Each grid cell
+%           corresponds to a location in the horizontal ground plane and stores
+%           a feature vector describing the scene at that location.
 
-\paragraph{Nicht-kontrastive Methoden}
-\begin{itemize}
-    \item \textbf{Non-contrastive or regularised methods} 
-          \begin{itemize}
-            \item align representations of
-              related views without negative pairs. 
-            \item Collapse prevented
-              by architectural asymmetry or regularisation.
-            \item Examples: BYOL, VICReg, DINO.
-          \end{itemize}
-\end{itemize}
+%     \item BEV representations are particularly suitable for autonomous driving
+%           because many relevant tasks are naturally expressed in vehicle-
+%           centred coordinates. Object detection, occupancy prediction,
+%           tracking, motion forecasting, and planning can all operate on a
+%           spatially aligned representation of the surrounding environment.
 
-\paragraph{Predictive representation methods}
-\begin{itemize}
-    \item \textbf{Predictive representation methods} 
-          \begin{itemize}
-            \item also predict missing or unobserved information like generative/reconstructive
-            \item but their prediction target is a learned representation rather than the original input. 
-            \item SO it is working in LATENT SPACE rather than input space.
-            \item For example, the model may use a visible part of a scene to predict the latent representation
-                  of a hidden part. 
-            \item Advantage: Because the objective is defined in the latent
-                  space, the model does not need to reproduce every pixel or sensor
-                  measurement.
-            \item Ganz wichtig hier ist der Unterschied zu Generativ: Ein generatives Modell versucht, ein fehlendes Eingangssignal zu erzeugen.
-          \end{itemize}
+%     \item A common advantage of BEV is that features from different sensors can
+%           be represented on the same spatial grid. Once the camera and LiDAR
+%           features have been transformed into the vehicle coordinate system,
+%           they can be fused cell by cell. This provides a common spatial
+%           reference while preserving the complementary information of the
+%           individual modalities.
 
-    \item These families therefore differ mainly in what the model is asked to
-          predict or compare: relationships between samples, missing input
-          content, agreement between related views, or latent representations.
+%     \item The LiDAR-to-BEV transformation is comparatively direct. The
+%           three-dimensional points are transformed into a common coordinate
+%           system and discretised according to their horizontal coordinates.
+%           Points whose coordinates fall within the same grid cell are
+%           aggregated into a local feature. Voxelisation is commonly used before
+%           this step to organise the point cloud into regularly sized
+%           three-dimensional regions.
 
-          \item Note: this four-way split (contrastive, non-contrastive,
-              reconstruction, predictive) follows recent literature
-              (Dutta et al., 2025) and extends the earlier two-way
-              split of Liu et al. (2021), which predates both
-              non-contrastive methods and JEPA.
+%     \item A sparse voxel or middle encoder can process the non-empty voxels
+%           efficiently and convert the resulting features into a dense
+%           LiDAR BEV feature map. The resulting map preserves the spatial
+%           arrangement of the measurements while avoiding the cost of applying
+%           dense operations to the entire three-dimensional volume.
 
-     \item Hier entscheiden wo da bild am besten reinkommt, entweder hier die stärken und schwächen hinter den methoden erklären, oder später
-          wenn ich erkläre warum wir uns für jepa entschieden haben.
-      \item[]%
-       \begin{center}
-    \includegraphics[width=0.5\textwidth]{images/contrastive_vs_regularized.png}
-\end{center}
-\end{itemize}
+%     \item The camera-to-BEV transformation is more difficult because the camera
+%           observes the three-dimensional scene through a two-dimensional
+%           projection. A pixel location does not uniquely determine a
+%           three-dimensional position without additional depth information and
+%           knowledge of the camera calibration.
 
+%     \item The transformation from image features to BEV features therefore uses
+%           the camera's intrinsic parameters, the camera-to-vehicle
+%           transformation, and an estimated or predicted depth distribution.
+%           In lift--splat-based approaches, image features are lifted along
+%           possible depth values and then projected, or splatted, into the
+%           vehicle-centred BEV grid.
 
+%     \item After both modalities have been converted to BEV feature maps, the
+%           maps are spatially aligned and can be fused. In the BEVFusion
+%           architecture used in this thesis, the camera and LiDAR BEV features
+%           are combined by a fusion layer, after which a two-dimensional BEV
+%           backbone processes the fused representation.
 
-\paragraph{Grenzen dieser Einteilung}
-\begin{itemize}
-    \item Die Unterscheidung generativ vs.\ kontrastiv vs.\ rekonstruktiv vs.\ prädiktiv beschreibt das
-          Trainingsobjektiv, also was optimiert wird.
-     \item Sie sagt aber wenig darüber aus, wie das Netzwerk
-          architektonisch aufgebaut ist.
-          \begin{itemize}
-              \item welche Komponenten encodiert werden
-              \item wo der Vergleich stattfindet
-              \item ob ein Decoder, ein Predictor oder keines von beiden verwendet wird.
-          \end{itemize}
-    \item Genau diese architektonischen Unterschiede sind jedoch entscheidend dafür,
-          welche Art von Information die Representation einfängt.
-          Die folgende Einteilung nimmt deshalb eine \textbf{architektonische Perspektive} ein.
-\end{itemize}
+%     \item The fused BEV map is further processed by a convolutional backbone
+%           and a feature pyramid neck. The backbone aggregates local and
+%           larger-scale spatial context, while the feature pyramid combines
+%           features at multiple resolutions. In the considered BEVFusion
+%           implementation, these components correspond to the SECOND backbone
+%           and the SECONDFPN neck.
 
+%     \item The resulting dense representation can be written as a tensor
+%           $\mathbf{F}\in\mathbb{R}^{B\times C\times H\times W}$, where $B$ is
+%           the batch size, $C$ is the number of feature channels, and $H$ and
+%           $W$ are the spatial dimensions of the BEV grid. Each spatial
+%           location $(h,w)$ corresponds to a fixed region in the vehicle
+%           coordinate system.
 
-\subsection{Architektonische Einteilung}\label{sec:ssl-arch}
- 
-\begin{itemize}
-    \item  LeCun (2022) Assran et al.~\cite{assran2023ijepa} unterscheiden drei grundlegende
-          \textbf{Architekturtypen} für SSL,
-          die sich darin unterscheiden,
-          \textit{was} encodiert wird, \textit{wo} verglichen wird,
-          und \textit{wie} das Lernsignal entsteht.
- 
-    \item[]%
-        \begin{center}
-            \includegraphics[width=0.85\textwidth]{images/architectures.png}
-        \end{center}
-\end{itemize}
- 
-% ------------------------------------------------------------
-\paragraph{(a) Joint-Embedding Architektur}
-% ------------------------------------------------------------
-\begin{itemize}
-    \item Der Name \textit{Joint Embedding} beschreibt die zentrale architektonische
-          Eigenschaft: Sowohl der Input~$x$ als auch das Ziel~$y$ werden
-          \textbf{jeweils durch einen Encoder} in denselben geteilten Embedding-Space
-          abgebildet.
-          Es gibt keinen Decoder --- der gesamte Vergleich findet im latenten Raum statt:
-          \[
-              \mathcal{L} = D(s_x,\; s_y)
-              \qquad\text{mit}\quad s_x = f_\theta(x),\;\; s_y = f_{\bar\theta}(y)
-          \]
- 
-    \item In der Praxis werden $x$ und $y$ typischerweise als zwei augmentierte Views
-          desselben Bildes erzeugt. Das Ziel ist \textbf{Invarianz}: Beide Views sollen
-          auf dieselbe Representation abgebildet werden.
- 
-    \item \textbf{Collapse-Problem:}
-          Da kein Input rekonstruiert werden muss,
-          kann das Modell lernen, jeden Input auf denselben konstanten Vektor abzubilden ---
-          der Loss wäre trivialerweise Null, die Representation nutzlos.
-          Kontrastive Methoden lösen das durch negative Paare,
-          nicht-kontrastive durch architektonische Asymmetrie oder Regularisierung.
- 
-    \item \textbf{Einordnung:}
-          Sowohl kontrastive als auch nicht-kontrastive Methoden verwenden
-          dieselbe Joint-Embedding-Architektur.
-          Der Unterschied zwischen ihnen liegt nicht in der Architektur,
-          sondern im Trainingsmechanismus zur Collapse-Vermeidung.
-\end{itemize}
- 
-% ------------------------------------------------------------
-\paragraph{(b) Generative Architektur}
-% ------------------------------------------------------------
-\begin{itemize}
-    \item Bei einer generativen Architektur wird nur der Input~$x$ durch einen Encoder verarbeitet.
-          Das Ziel~$y$ bleibt in seiner rohen Form erhalten
-          und dient direkt als Vergleichsziel.
- 
-    \item Ein Decoder rekonstruiert das Originalsignal~$y$ aus der latenten Representation.
-          Das Lernsignal entsteht im \textbf{Input-Space}:
-          \[
-              \mathcal{L} = D(\hat{y},\; y)
-          \]
- 
-    \item \textbf{Einordnung:}
-          Alle generativen SSL-Methoden verwenden diese Architektur.
-          Die Einteilung nach Trainingsobjektiv und nach Architektur stimmen hier überein ---
-          generatives Objektiv erfordert die generative Architektur (Encoder + Decoder).
-\end{itemize}
+%     \item The BEV grid is determined by the selected point-cloud range and
+%           voxel or cell size. If the horizontal range is
+%           $[x_{\min},x_{\max}]\times[y_{\min},y_{\max}]$ and the cell size is
+%           $(\Delta x,\Delta y)$, the grid resolution is
+%           \[
+%               W=\frac{x_{\max}-x_{\min}}{\Delta x},
+%               \qquad
+%               H=\frac{y_{\max}-y_{\min}}{\Delta y}.
+%           \]
+%           Thus, the spatial dimensions of the BEV feature map have a direct
+%           geometric interpretation.
+
+%     \item In addition to the learned BEV features, an occupancy map can be
+%           constructed from the raw LiDAR points. It records whether, or how
+%           many, LiDAR points fall within each BEV cell. This map provides
+%           information about the spatial distribution of measured scene
+%           structure and can be used during self-supervised pretraining for
+%           masking, sampling, or loss weighting.
+
+%     \item In this thesis, the BEV representation is the interface between
+%           multi-sensor perception and JEPA pretraining. The fused BEV feature
+%           map provides a spatially structured latent representation in which
+%           masked regions can be predicted from visible context. Consequently,
+%           the learned representation can be evaluated both as a pretraining
+%           target and as an input to downstream 3D perception tasks.
+% \end{itemize}
+
  
 % ------------------------------------------------------------
 \paragraph{(c) Joint-Embedding Predictive Architektur (JEPA)}
 % ------------------------------------------------------------
 \begin{itemize}
-    \item JEPA kombiniert Elemente beider vorheriger Architekturen.
-          Wie bei der JEA werden sowohl $x$ als auch $y$ durch Encoder in einen
-          gemeinsamen Embedding-Space abgebildet --- es handelt sich also ebenfalls
-          um eine \textit{Joint-Embedding}-Architektur.
-          Wie bei der generativen Architektur gibt es ein Vorhersageelement ---
-          allerdings operiert dieses im latenten Raum, nicht im Input-Space.
- 
-    \item Der entscheidende Unterschied zur JEA ist ein \textbf{Predictor}:
-          Statt die Embeddings von $x$ und $y$ direkt zu vergleichen,
-          sagt der Predictor aus~$s_x$ die Ziel-Representation~$s_y$ vorher,
-          konditioniert auf eine Zusatzvariable~$z$
-          (z.\,B.\ Positionsinformation der maskierten Region):
+
+    \item Eine Joint-Embedding Predictive Architecture (JEPA) verbindet
+          Eigenschaften von Joint-Embedding- und generativen Architekturen.
+     \item Wie bei einer Joint-Embedding-Architektur werden sowohl die
+          Kontextinformation als auch die Zielinformation in einen gemeinsamen
+          latenten Raum abgebildet. 
+      \item Wie bei einer generativen Architektur gibt
+          es jedoch ein Vorhersageelement: Aus der verfügbaren
+          Kontextrepräsentation wird eine nicht direkt beobachtete
+          Zielrepräsentation vorhergesagt.
+
+    \item Der Predictor erhält eine Repräsentation des Kontextes und erzeugt
+          daraus eine Schätzung der Zielrepräsentation:
           \[
-              \hat{s}_y = g_\phi(s_x,\; z)
-              \qquad\Longrightarrow\qquad
-              \mathcal{L} = D\!\bigl(\hat{s}_y,\; s_y\bigr)
+              \widehat{\mathbf{s}}_{t}
+              =
+              g_{\phi}(\mathbf{s}_{c},\mathbf{m}),
           \]
- 
-    \item Der entscheidende Unterschied zur generativen Architektur ist,
-          dass $y$ ebenfalls encodiert wird und der Vergleich
-          im \textbf{Embedding-Space} stattfindet.
-          Dadurch muss das Modell keine Pixel rekonstruieren ---
-          es reicht, die semantisch relevanten Aspekte des Ziels vorherzusagen.
+          wobei $\mathbf{m}$ zusätzliche Informationen enthalten kann, etwa die
+          Position eines maskierten Bereichs. Die Vorhersage wird anschliessend
+          mit der vom Zielzweig erzeugten Repräsentation verglichen:
+          \[
+              \mathcal{L}_{\mathrm{pred}}
+              =
+              D\!\left(
+              \widehat{\mathbf{s}}_{t},
+              \mathbf{s}_{t}
+              \right).
+          \]
+
+    \item Im Unterschied zu einer rekonstruktiven Architektur wird dabei nicht
+          das fehlende Eingangssignal vorhergesagt. Der Vergleich findet
+          stattdessen im latenten Raum statt. 
+     \item Das Modell muss daher keine
+          Pixel-, Punkt- oder Sensorwerte exakt rekonstruieren, sondern die
+          Information vorhersagen, welche die gelernte Zielrepräsentation
+          bewahrt.
+
+    \item Die Begriffe \emph{Kontextzweig} und \emph{Zielzweig} beschreiben
+          dabei zunächst ihre funktionalen Rollen. 
+    \item Je nach JEPA-Variante können
+          beide Zweige dieselben Parameter verwenden oder durch zwei
+          synchronisierte beziehungsweise unterschiedlich aktualisierte
+          Encoder realisiert werden. 
+      \item Die konkrete Beziehung zwischen den
+          Zweigen ist daher eine Implementierungsentscheidung und kein
+          allgemeines Merkmal jeder JEPA.
+
 \end{itemize}
-
-\begin{table}[htbp]
-    \centering
-    \caption{Overview of common self-supervised learning families. The
-    objective-based and architectural classifications describe different
-    properties and are therefore not mutually exclusive.}
-    \label{tab:ssl-families}
-    \small
-    \begin{tabular}{p{0.17\textwidth}
-                    p{0.19\textwidth}
-                    p{0.22\textwidth}
-                    p{0.13\textwidth}
-                    p{0.21\textwidth}}
-        \toprule
-        \textbf{Family}
-        & \textbf{Objective}
-        & \textbf{Typical architecture}
-        & \textbf{Loss space}
-        & \textbf{Collapse prevention} \\
-        \midrule
-
-        Generative /
-        reconstructive
-        & Reconstruction of missing or corrupted input
-        & Encoder--decoder
-        & Input space
-        & Usually not required as a separate mechanism, because the
-          reconstruction target constrains the output \\
-
-        Contrastive
-        & Similarity between positive and negative pairs
-        & Joint embedding
-        & Latent space
-        & Negative samples or negative pairs \\
-
-        Non-contrastive
-        & Consistency between related observations
-        & Usually joint embedding
-        & Latent space
-        & Architectural asymmetry, stop-gradient, target encoders,
-          or variance/covariance regularisation \\
-
-        Predictive representation
-        & Prediction of an unobserved or masked representation
-        & Joint-embedding predictive architecture
-        & Latent space
-        & Architecture- and objective-dependent; for example,
-          target encoders, stop-gradient, EMA, or explicit
-          regularisation \\
-
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-
 \section{Joint-Embedding Predictive Architecture}
 \label{sec:jepa}
 
-\begin{itemize}
+A Joint-Embedding Predictive Architecture (JEPA) learns representations by
+predicting one learned representation from another related representation. The
+prediction target is therefore not the original input signal, but a latent
+representation produced by an encoder.
 
-    \item A Joint-Embedding Predictive Architecture (JEPA) learns
-          representations by predicting one latent representation from another
-          rather than reconstructing the original input signal.
-
-    \item The central idea is to provide the model with a partially observed
-          context and to ask it to predict the representation of an associated
-          target that is not fully available to the context branch.
-
-    \item The context and target do not have to be different samples. They may
-          correspond to:
-          \begin{itemize}
-              \item visible and hidden regions of the same image;
-              \item visible and hidden regions of a BEV representation;
-              \item different views of the same scene;
-              \item different time steps;
-              \item different sensor observations of a common environment.
-          \end{itemize}
-
-    \item The JEPA principle is independent of one particular encoder
-          architecture. The encoders may be convolutional, transformer-based,
-          sparse, multimodal, or combinations of these components.
-
-    \item A general JEPA therefore consists of:
-          \begin{itemize}
-              \item a context encoder;
-              \item a target encoder;
-              \item a predictor;
-              \item optionally, a projection head;
-              \item a prediction objective and, if required, an
-                    anti-collapse regulariser.
-          \end{itemize}
-
-\end{itemize}
-
-\subsection{General JEPA Formulation}
+\subsection{The General JEPA Principle}
 \label{sec:jepa-general}
 
 \begin{itemize}
 
-    \item Let $x$ denote an observation and let $M$ be a masking or
-          observation operator. The context input is defined as
+    \item The central idea can be illustrated using a partially observed
+          input. The model receives a context containing only part of the
+          available information and must predict the representation of an
+          associated target.
 
-          \[
-              \widetilde{x}=M(x),
-          \]
+    \item For example, the context may consist of:
+          \begin{itemize}
+              \item visible regions of an image;
+              \item unmasked cells of a BEV feature map;
+              \item visible video frames or video tokens;
+              \item one observation from a different time step;
+              \item one sensor modality while another modality is hidden.
+          \end{itemize}
 
-          where $\widetilde{x}$ contains only part of the information available
-          in the complete observation $x$.
+    \item The target is not necessarily a separate sample. It is the
+          information whose representation the context branch should learn to
+          predict. Context and target may therefore originate from the same
+          observation, from different views of the same scene, or from
+          different sensor observations of a common environment.
 
-    \item The context encoder transforms the partially observed input into a
-          context representation:
+    \item A general JEPA contains three functional components:
+          \begin{itemize}
+              \item a context branch that processes the available information;
+              \item a target branch that produces the representation to be
+                    predicted;
+              \item a predictor that maps the context representation to a
+                    prediction of the target representation.
+          \end{itemize}
 
-          \[
-              z_c=f_{\theta}(\widetilde{x}).
-          \]
+    \item The encoders used by the two branches do not have to be separate
+          neural-network architectures. They may use the same architecture and
+          may either share parameters or maintain two related parameter sets.
+          This relationship depends on the particular JEPA implementation.
 
-    \item The target encoder processes the corresponding complete or target
-          observation:
-
-          \[
-              z_t=f_{\bar{\theta}}(x).
-          \]
-
-          The parameters $\bar{\theta}$ do not necessarily have to be identical
-          to $\theta$. Their relationship depends on the specific JEPA design.
-
-    \item The predictor receives the context representation and predicts the
-          target representation:
-
-          \[
-              \widehat{z}_t
-              =
-              g_{\phi}(z_c, m),
-          \]
-
-          where $m$ may contain information about the hidden region, its
-          location, its temporal position, or another conditioning variable.
-
-    \item The prediction loss compares the predicted and target
-          representations:
-
-          \[
-              \mathcal{L}_{\mathrm{pred}}
-              =
-              D\left(
-              \widehat{z}_t,
-              z_t
-              \right).
-          \]
-
-    \item If a projection head is used, the comparison can instead be performed
-          in a separate objective space:
-
-          \[
-              q_t=p_{\psi}(z_t),
-              \qquad
-              \widehat{q}_t=p_{\psi}(\widehat{z}_t),
-          \]
-
-          followed by
-
-          \[
-              \mathcal{L}_{\mathrm{pred}}
-              =
-              D\left(
-              \widehat{q}_t,
-              q_t
-              \right).
-          \]
-
-    \item The projection head is optional and should be distinguished from the
-          encoder. Its purpose is to adapt the representation to the
-          requirements of the training objective.
+    \item The defining property of JEPA is therefore not the use of one
+          specific backbone. The encoders may be convolutional,
+          transformer-based, sparse, multimodal, or combinations of these
+          components. The defining property is the prediction of a learned
+          target representation in latent space.
 
 \end{itemize}
 
@@ -919,522 +1163,381 @@ framework, prediction objectives, and collapse prevention.
     \label{fig:abstract-jepa-vertical}
 \end{figure}
 
-\subsection{Context and Target Branches}
+
+\subsection{Context, Target, and Predictor}
 \label{sec:jepa-branches}
 
 \begin{itemize}
 
-    \item JEPA separates the input processing into a context branch and a
-          target branch. Both branches produce representations in a common
-          latent space, but they have different roles during training.
-
-    \item The \textbf{context branch} receives the information that is available
-          to the model. This input may be masked, cropped, corrupted, or
-          otherwise incomplete.
-
-    \item The \textbf{target branch} produces the representation that the
-          context branch is expected to predict. It receives the target
-          observation or an unmasked version of the relevant input.
-
-    \item The two branches can be represented as
+    \item Let $x$ denote a complete observation and let $M$ denote a masking
+          or observation operator. The context input is
 
           \[
-              z_c=f_{\theta}(\widetilde{x}),
-              \qquad
-              z_t=f_{\bar{\theta}}(x).
+              \widetilde{x}=M(x).
           \]
 
-    \item The context branch is updated by the prediction objective. The target
-          branch may be updated differently depending on the method:
-          \begin{itemize}
-              \item it may share parameters with the context branch;
-              \item it may use a separate set of parameters;
-              \item its parameters may be updated using an exponential moving
-                    average;
-              \item gradients may be stopped before they reach the target
-                    branch.
-          \end{itemize}
+          The context input contains only the information that is made
+          available to the context branch.
 
-    \item Separating the branches creates an asymmetric learning problem. The
-          context branch must infer information that is not directly available
-          in its input, while the target branch provides a reference
-          representation.
-
-    \item This asymmetry is architectural rather than necessarily
-          modality-specific. A JEPA can use two sensor branches, two spatial
-          regions, two temporal observations, or two views of the same input.
-
-    \item The internal encoder architecture is not defined by the JEPA
-          principle. For example, an encoder may be implemented using:
-          \begin{itemize}
-              \item convolutional layers;
-              \item transformer blocks;
-              \item sparse voxel operations;
-              \item a multimodal fusion network;
-              \item a combination of sensor-specific encoders and a shared
-                    spatial encoder.
-          \end{itemize}
-
-\end{itemize}
-
-\subsection{Latent-Space Prediction}
-\label{sec:jepa-latent-prediction}
-
-\begin{itemize}
-
-    \item The defining property of JEPA is that the prediction target is a
-          learned representation rather than the original input signal.
-
-    \item A reconstructive method attempts to produce an estimate of the
-          missing input:
+    \item The context branch transforms this partial observation into a
+          context representation:
 
           \[
-              \widehat{x}_{\mathrm{missing}}
+              \mathbf{z}_{c}
               =
-              d_{\phi}\left(f_{\theta}(\widetilde{x})\right).
+              f_{\theta}(\widetilde{x}).
           \]
 
-          The loss is therefore defined in the input space.
-
-    \item In contrast, a JEPA predicts the target representation:
+    \item The target branch produces the representation that the context branch
+          is expected to predict. In a general JEPA formulation, it can be
+          written as
 
           \[
-              \widehat{z}_t
+              \mathbf{z}_{t}
               =
-              g_{\phi}\left(
-              f_{\theta}(\widetilde{x}),m
-              \right).
+              f_{\bar{\theta}}(x).
           \]
 
-          The prediction loss is then defined in the latent space:
+          The parameters $\bar{\theta}$ may be equal to $\theta$, may be a
+          copied version of $\theta$, or may be updated according to a
+          different rule such as an exponential moving average.
+
+    \item The predictor receives the context representation and optional
+          information about the target location or target identity:
+
+          \[
+              \widehat{\mathbf{z}}_{t}
+              =
+              g_{\phi}(\mathbf{z}_{c},\mathbf{m}).
+          \]
+
+          The variable $\mathbf{m}$ may contain positional information,
+          temporal information, a mask indicator, or another conditioning
+          signal.
+
+    \item The predicted and target representations are compared in latent
+          space:
 
           \[
               \mathcal{L}_{\mathrm{pred}}
               =
-              D\left(
-              \widehat{z}_t,z_t
+              D\!\left(
+              \widehat{\mathbf{z}}_{t},
+              \mathbf{z}_{t}
               \right).
           \]
 
-    \item This distinction changes what the predictor is required to model.
-          It does not need to reproduce every pixel, point measurement, or
-          sensor-specific noise pattern. Instead, it must predict the
-          information retained by the target representation.
+    \item This process creates an asymmetric learning problem. The context
+          branch has incomplete information and must infer the missing
+          information. The target branch provides a reference representation
+          of the corresponding complete or target observation.
 
-    \item Latent-space prediction can therefore encourage the model to focus on
-          predictable structure, such as:
-          \begin{itemize}
-              \item object identity;
-              \item spatial layout;
-              \item geometric structure;
-              \item scene context;
-              \item relationships between neighbouring regions;
-              \item temporal or cross-modal consistency.
-          \end{itemize}
+\end{itemize}
 
-    \item The target representation is not necessarily a single vector. In
-          spatial JEPA methods, it may be a feature map or a set of target
-          tokens:
+\subsection{Encoder Relationship in the Proposed Method}
+\label{sec:jepa-encoder-relationship}
+
+\begin{itemize}
+
+    \item In the implementation used in this thesis, the context and target
+          branches use the \textbf{same encoder with the same parameters}.
+          The encoder is evaluated twice, but it receives different inputs:
 
           \[
-              \mathbf{Z}_t
+              \mathbf{z}_{c}
+              =
+              f_{\theta}(\widetilde{x}),
+              \qquad
+              \mathbf{z}_{t}
+              =
+              f_{\theta}(x).
+          \]
+
+    \item The two branches should therefore not be interpreted as two
+          independently initialised networks. They are two functional uses of
+          one shared encoder:
+          \begin{itemize}
+              \item the context evaluation receives masked BEV features;
+              \item the target evaluation receives the complete BEV features.
+          \end{itemize}
+
+    \item Sharing the encoder parameters ensures that both representations
+          belong to the same learned feature space. The fact that the inputs
+          differ is nevertheless essential. The context representation must be
+          computed without direct access to the hidden BEV locations, whereas
+          the target representation is computed from the complete input.
+
+    \item At the beginning of training, the encoder parameters are randomly
+          initialised. Consequently, both $\mathbf{z}_{c}$ and $\mathbf{z}_{t}$
+          are initially unstructured and should not yet be interpreted as
+          semantic features.
+
+    \item However, $\mathbf{z}_{t}$ is not an independently sampled random
+          target. It is produced by the same encoder as $\mathbf{z}_{c}$ and
+          from the corresponding complete observation. The target is therefore
+          random only in the sense that the encoder has not yet learned a
+          meaningful representation. It is not an unrelated random label.
+
+    \item The predictor is also initially untrained. Its first predictions are
+          therefore inaccurate. This is expected and produces a prediction error
+          that can be used as a learning signal. The purpose of training is not
+          to predict a permanently random target, but to jointly organise the
+          encoder and predictor so that the target representation becomes
+          predictable from the context representation.
+
+\end{itemize}
+
+\subsection{How Learning Emerges from Random Initialisation}
+\label{sec:jepa-learning-dynamics}
+
+\begin{itemize}
+
+    \item The learning process can be understood as a sequence of repeated
+          prediction problems:
+
+          \begin{enumerate}
+              \item The shared encoder processes the masked context and the
+                    complete target input.
+              \item The predictor estimates the target representation from the
+                    context representation.
+              \item The prediction is compared with the target representation.
+              \item The resulting error updates the predictor and the encoder
+                    according to the chosen gradient paths.
+              \item The process is repeated for many different observations and
+                    masking patterns.
+          \end{enumerate}
+
+    \item During the first iterations, the representations are not yet
+          semantic. Nevertheless, they are deterministic functions of the
+          input and of the current encoder parameters. The prediction loss
+          therefore provides information about how the encoder and predictor
+          should change to make corresponding context and target features more
+          compatible.
+
+    \item As training progresses, the encoder is encouraged to represent
+          information that is useful for predicting hidden regions from visible
+          context. Features that are unrelated to the available context or that
+          describe unpredictable sensor noise are less useful for reducing the
+          prediction loss.
+
+    \item The representation space and the predictor therefore develop
+          together. The predictor learns how to map context features to target
+          features, while the encoder learns a feature space in which this
+          mapping is possible.
+
+    \item This process does not guarantee that the learned representation is
+          useful by itself. A trivial solution would be for the encoder to
+          produce the same representation for every input. The predictor could
+          then reproduce this constant representation without learning anything
+          about the scene.
+
+    \item The objective must therefore combine prediction with mechanisms that
+          discourage representation collapse. In the proposed method, the
+          prediction target is detached for the prediction-loss computation,
+          while SIGReg acts on the target feature distribution. The exact
+          gradient paths and regularisation terms are specified in the
+          methodology chapter.
+
+\end{itemize}
+
+\subsection{Prediction in Latent Space}
+\label{sec:jepa-latent-prediction}
+
+\begin{itemize}
+
+    \item The defining difference between JEPA and a reconstructive method is
+          the space in which the prediction is evaluated.
+
+    \item A reconstructive method predicts the missing input signal:
+
+          \[
+              \widehat{x}_{\mathrm{missing}}
+              =
+              d_{\phi}\!\left(
+              f_{\theta}(\widetilde{x})
+              \right),
+          \]
+
+          and compares it with the original input in input space.
+
+    \item A JEPA instead predicts the target representation:
+
+          \[
+              \widehat{\mathbf{z}}_{t}
+              =
+              g_{\phi}\!\left(
+              f_{\theta}(\widetilde{x}),\mathbf{m}
+              \right).
+          \]
+
+          The prediction loss is then defined as
+
+          \[
+              \mathcal{L}_{\mathrm{pred}}
+              =
+              D\!\left(
+              \widehat{\mathbf{z}}_{t},
+              \mathbf{z}_{t}
+              \right).
+          \]
+
+    \item The predictor therefore does not need to reproduce every pixel,
+          point measurement, texture, or sensor-noise pattern. It only needs
+          to predict the information retained by the target representation.
+
+    \item For a spatial representation, the target may be a feature map rather
+          than a single vector:
+
+          \[
+              \mathbf{Z}_{t}
               \in
               \mathbb{R}^{B\times C\times H\times W}.
           \]
 
-          The predictor can then produce target features only at selected
-          spatial or temporal positions.
-
-    \item The comparison may consequently be restricted to a target subset
-          $\Omega$:
+          The prediction loss can then be evaluated only at selected target
+          locations $\Omega$:
 
           \[
               \mathcal{L}_{\mathrm{pred}}
               =
               \frac{1}{|\Omega|}
               \sum_{i\in\Omega}
-              D\left(
+              D\!\left(
               \widehat{\mathbf{z}}_{t,i},
               \mathbf{z}_{t,i}
               \right).
           \]
 
-    \item The selected target positions may correspond to masked image patches,
-          hidden BEV cells, hidden blocks, or target tokens from another
-          observation.
+    \item In the proposed BEV setting, the selected locations correspond to
+          hidden BEV cells or hidden spatial blocks. The predictor must infer
+          their latent features from the surrounding visible BEV context.
 
 \end{itemize}
 
-\subsection{Masking}
+\subsection{Masking as the Prediction Problem}
 \label{sec:jepa-masking}
 
 \begin{itemize}
 
-    \item Masking creates the prediction problem used by many JEPA methods. It
-          removes, hides, or marks selected parts of an observation so that the
-          context branch cannot directly access all information required to
-          construct the target representation.
+    \item Masking creates the information asymmetry required for prediction.
+          It prevents the context branch from directly accessing all
+          information that is used to construct the target representation.
 
-    \item A masking operator can be written abstractly as
+    \item In the proposed setting, the context branch receives masked camera
+          and LiDAR BEV features. The target branch receives the corresponding
+          complete camera and LiDAR BEV features.
 
-          \[
-              \widetilde{x}=M(x).
-          \]
-
-          The operator $M$ determines which parts of $x$ remain visible and
-          which parts are hidden from the context branch.
-
-    \item The purpose of masking is not necessarily to destroy the input. It
-          creates a structured information asymmetry:
+    \item Masking may be applied at different levels:
           \begin{itemize}
-              \item the target branch has access to the target information;
-              \item the context branch has access only to the visible context;
-              \item the predictor must estimate the missing representation from
-                    the available information.
-          \end{itemize}
-
-    \item Masking can be applied at different levels:
-          \begin{itemize}
-              \item individual pixels;
-              \item image patches;
-              \item tokens;
+              \item individual pixels or image patches;
+              \item feature-map locations;
               \item contiguous spatial blocks;
-              \item BEV cells or BEV blocks;
-              \item temporal frames;
-              \item entire sensor modalities.
+              \item BEV cells;
+              \item entire temporal frames;
+              \item complete sensor modalities.
           \end{itemize}
 
-    \item Different masking structures create different prediction tasks.
-          \begin{itemize}
-              \item Random cell masking removes isolated locations.
-              \item Block masking removes contiguous regions and requires
-                    spatial context.
-              \item Temporal masking requires prediction across time.
-              \item Modality masking requires the model to infer information
-                    from the remaining sensors.
-          \end{itemize}
+    \item Different masking strategies create different prediction tasks.
+          Block masking requires the model to use surrounding spatial context,
+          while modality masking requires it to infer information from the
+          remaining sensors.
 
-    \item In multimodal systems, masking can be shared or independently sampled.
-          \begin{itemize}
-              \item Shared masking hides the same spatial region in several
-                    modalities.
-              \item Independent masking hides different regions in different
-                    modalities.
-              \item Modality dropout hides an entire sensor for a particular
-                    sample.
-          \end{itemize}
+    \item Masking is therefore not merely an input-processing operation. It
+          determines which information is visible, which information must be
+          inferred, and consequently which dependencies the learned
+          representation is encouraged to preserve.
 
-    \item A shared mask prevents the model from directly using an unmasked
-          complementary modality at the target location. Independent masks
-          instead allow information from one modality to support prediction at a
-          location hidden in another modality.
-
-    \item The masking mechanism is therefore part of the learning-signal design.
-          It determines which information must be inferred and which information
-          is directly available to the context encoder.
-
-    \item The general JEPA principle does not prescribe one masking strategy.
-          Specific methods may use random, block-based, occupancy-aware,
-          temporal, modality-specific, or hierarchical masks.
-
-    \item The masking strategy used in the proposed BEVFusion-JEPA method is
-          described separately in the methodology chapter.
+    \item The general JEPA principle does not prescribe one universal masking
+          strategy. The occupancy-aware BEV masking used in this thesis is
+          described in the methodology chapter.
 
 \end{itemize}
 
-\subsection{Stop-Gradient, EMA, and Regularisation}
+\subsection{Stop-Gradient and Collapse Prevention}
 \label{sec:jepa-collapse-prevention}
 
 \begin{itemize}
 
-    \item Because JEPA compares representations produced by learned components,
-          the training objective must be designed carefully. Otherwise, the
-          encoder may reduce the loss by producing representations with
-          insufficient variation.
+    \item Since the target representation is produced by a learned encoder, it
+          is not an external ground-truth label. The learning objective must
+          therefore prevent the encoder from reducing the loss through a
+          trivial constant representation.
+       \item[]%
+       \begin{center}
+    \includegraphics[width=0.5\textwidth]{images/stopgrad.png}
+\end{center}
 
-    \item This failure is commonly referred to as representation collapse. In
-          the extreme case, different inputs are mapped to the same constant
-          representation. A less severe form occurs when the representation
-          uses only a small subspace of its available dimensions.
-
-    \item Several mechanisms have been proposed to reduce the risk of collapse.
-          These mechanisms do not define the JEPA principle itself. Instead,
-          they are design choices used to stabilise a particular JEPA
-          implementation.
-
-    \item \textbf{Stop-gradient} prevents gradients from flowing through one
-          branch of the objective. If the target representation is detached,
-          the prediction loss updates the context encoder and predictor, but
-          does not directly update the target representation during that
-          operation.
-
-    \item In symbolic form, the target can be written as
+    \item A stop-gradient operation can be applied to the target used by the
+          prediction loss:
 
           \[
-              z_t
+              \mathbf{z}_{t}^{\mathrm{pred}}
               =
               \operatorname{sg}
               \left(
-              f_{\bar{\theta}}(x)
+              f_{\theta}(x)
               \right),
           \]
 
-          where $\operatorname{sg}(\cdot)$ denotes the stop-gradient operation.
+          where $\operatorname{sg}(\cdot)$ prevents gradients from the
+          prediction loss from flowing through the target representation.
 
-    \item Stop-gradient introduces directional asymmetry into the optimisation.
-          The context branch is trained to approach the target representation,
-          while the target branch does not receive the same prediction gradient.
+    \item Stop-gradient creates directional asymmetry in the prediction
+          objective. The predictor and context path are trained to approach
+          the target representation, but the target side does not receive the
+          same prediction-loss gradient.
 
-    \item \textbf{Exponential moving average (EMA) target encoders} maintain a
-          target encoder whose parameters change more slowly than those of the
-          context encoder. A common update rule is
+    \item Some JEPA methods use a separate target encoder. This encoder may be
+          initialised from the context encoder and updated using an exponential
+          moving average:
 
           \[
               \bar{\theta}
               \leftarrow
               \tau\bar{\theta}
               +
-              (1-\tau)\theta,
+              (1-\tau)\theta.
           \]
 
-          where $\theta$ denotes the context-encoder parameters,
-          $\bar{\theta}$ denotes the target-encoder parameters, and
-          $\tau\in[0,1)$ is the momentum coefficient.
+          This mechanism is common in some self-supervised architectures, but
+          it should not be confused with the shared-encoder design used in the
+          proposed method.
 
-    \item The EMA update makes the target representation evolve more slowly.
-          This provides a relatively stable reference while the context encoder
-          and predictor are trained.
+    \item In the implementation used in this thesis, there is no separate EMA
+          target encoder in the main JEPA module. The same encoder produces
+          both context and target features. The target is detached for the
+          prediction-loss term, while the original target features remain
+          available to the SIGReg term.
 
-    \item Stop-gradient and EMA can be used together. Stop-gradient controls
-          the gradient flow during the current optimisation step, whereas EMA
-          defines how the target parameters change between optimisation steps.
+    \item SIGReg provides an additional constraint on the target
+          representation. It evaluates the distribution of projected feature
+          values and penalises degenerate representations. A constant
+          representation cannot match a non-degenerate reference distribution
+          and is therefore discouraged.
 
-    \item Another possibility is to share parameters between the context and
-          target branches. In that case, the target representation may still be
-          detached before the prediction loss is evaluated. Parameter sharing,
-          target detachment, and EMA should therefore be described separately:
-
-          \begin{itemize}
-              \item \emph{parameter sharing} specifies whether both branches
-                    use the same parameters;
-              \item \emph{stop-gradient} specifies whether gradients flow
-                    through the target representation;
-              \item \emph{EMA} specifies how a separate target parameter set is
-                    updated over time.
-          \end{itemize}
-
-    \item Explicit regularisation provides another way to discourage collapse.
-          Instead of modifying only the parameter updates, a regulariser adds a
-          term to the training objective:
+    \item The resulting objective can be written conceptually as
 
           \[
               \mathcal{L}
               =
+              \lambda_{\mathrm{pred}}
               \mathcal{L}_{\mathrm{pred}}
               +
-              \lambda
-              \mathcal{L}_{\mathrm{reg}},
+              \lambda_{\mathrm{reg}}
+              \mathcal{L}_{\mathrm{SIGReg}}.
           \]
 
-          where $\lambda$ controls the contribution of the regularisation term.
-
-    \item Different regularisers impose different requirements on the learned
-          representation:
-          \begin{itemize}
-              \item variance regularisation encourages individual dimensions to
-                    remain active;
-              \item covariance regularisation discourages redundant dimensions;
-              \item cross-correlation regularisation encourages dimensions to
-                    encode complementary information;
-              \item distributional regularisation compares the feature
-                    distribution with a chosen reference distribution.
-          \end{itemize}
-
-    \item SIGReg is an example of distributional regularisation. It evaluates
-          whether random one-dimensional projections of the representation
-          follow a desired reference distribution.
-
-    \item For a representation $\mathbf{z}$ and a projection direction
-          $\mathbf{w}$, a projected value can be written as
-
-          \[
-              u=\mathbf{w}^{\mathsf{T}}\mathbf{z}.
-          \]
-
-          SIGReg compares the empirical distribution of $u$ with a reference
-          distribution, commonly a standard Gaussian distribution.
-
-    \item A constant representation produces nearly constant values under every
-          projection. It therefore fails to match a non-degenerate reference
-          distribution. SIGReg can consequently penalise this type of collapse.
-
-    \item The precise regularisation mechanism is a design choice. Different
-          methods may use:
-          \begin{itemize}
-              \item stop-gradient alone;
-              \item an EMA target encoder;
-              \item variance or covariance constraints;
-              \item SIGReg;
-              \item several of these mechanisms in combination.
-          \end{itemize}
-
-    \item The exact combination of target detachment, parameter sharing,
-          projection, and SIGReg used in this thesis is specified in the
-          methodology chapter.
+    \item Thus, the prediction term encourages the context representation to
+          contain predictable information, while SIGReg discourages the encoder
+          from satisfying the prediction objective through complete or severe
+          representation collapse.
 
 \end{itemize}
-       
 
 
-\section{Multi-Sensor Bird's-Eye-View Representation}\label{sec:bev}
 
-\begin{itemize}
-    \item Autonomous driving systems operate on observations from multiple
-          sensor modalities. Commonly used sensors include cameras, LiDAR, and
-          radar. The exact sensor configuration differs between vehicle
-          manufacturers and application scenarios.
 
-    \item These modalities provide complementary information but differ
-          substantially in their data representation. A camera records a
-          two-dimensional array of pixels, whereas LiDAR produces a sparse
-          point cloud containing three-dimensional measurements. Radar
-          provides measurements such as range, radial velocity, and often
-          angular information, but usually at a lower spatial resolution than
-          cameras or LiDAR.
 
-    \item A camera image can be represented as a tensor of size
-          $H\times W\times3$ for an RGB image. For example, an image with a
-          resolution of $300\times300$ pixels contains
-          $300\cdot300\cdot3=270{,}000$ scalar colour values. These values are
-          arranged according to the image plane and do not directly provide the
-          three-dimensional position of the observed objects.
-
-    \item LiDAR sensors emit laser pulses and measure the time or phase
-          characteristics of the reflected signals. The resulting point cloud
-          contains points with three-dimensional coordinates and, depending on
-          the sensor, additional attributes such as intensity or timestamp.
-          Compared with an image, a LiDAR point cloud is sparse, but it
-          provides direct geometric and depth information.
-
-    \item Radar uses radio waves to measure the distance and relative motion of
-          objects. It is comparatively robust to adverse weather conditions and
-          can detect objects at long range. However, radar measurements are
-          generally less spatially detailed and more ambiguous than camera and
-          LiDAR observations. Radar is therefore not used as an input modality
-          in the experiments of this thesis, but it illustrates the broader
-          variety of sensor modalities used in autonomous driving.
-
-    \item The different modalities cannot be fused reliably by simply
-          concatenating their raw measurements. They differ in dimensionality,
-          sparsity, coordinate system, measurement noise, and the type of
-          information they provide. Sensor fusion therefore requires the
-          modalities to be transformed into compatible representations.
-
-    \item Sensor fusion describes the combination of information from
-          multiple sensors. It can be performed at different stages of a
-          processing pipeline. Early fusion combines raw or low-level
-          features, late fusion combines predictions or decisions, and
-          intermediate or deep fusion combines learned features at one or more
-          intermediate layers.
-
-    \item This thesis focuses on a camera--LiDAR fusion system. Cameras provide
-          rich appearance and semantic information, while LiDAR provides
-          explicit geometric information. Combining both modalities can
-          therefore produce a representation that is more robust and
-          informative than a representation based on either modality alone.
-
-    \item A bird's-eye-view (BEV) representation describes the scene from a
-          top-down perspective. It is defined on a two-dimensional grid that
-          covers a specified spatial region around the vehicle. Each grid cell
-          corresponds to a location in the horizontal ground plane and stores
-          a feature vector describing the scene at that location.
-
-    \item BEV representations are particularly suitable for autonomous driving
-          because many relevant tasks are naturally expressed in vehicle-
-          centred coordinates. Object detection, occupancy prediction,
-          tracking, motion forecasting, and planning can all operate on a
-          spatially aligned representation of the surrounding environment.
-
-    \item A common advantage of BEV is that features from different sensors can
-          be represented on the same spatial grid. Once the camera and LiDAR
-          features have been transformed into the vehicle coordinate system,
-          they can be fused cell by cell. This provides a common spatial
-          reference while preserving the complementary information of the
-          individual modalities.
-
-    \item The LiDAR-to-BEV transformation is comparatively direct. The
-          three-dimensional points are transformed into a common coordinate
-          system and discretised according to their horizontal coordinates.
-          Points whose coordinates fall within the same grid cell are
-          aggregated into a local feature. Voxelisation is commonly used before
-          this step to organise the point cloud into regularly sized
-          three-dimensional regions.
-
-    \item A sparse voxel or middle encoder can process the non-empty voxels
-          efficiently and convert the resulting features into a dense
-          LiDAR BEV feature map. The resulting map preserves the spatial
-          arrangement of the measurements while avoiding the cost of applying
-          dense operations to the entire three-dimensional volume.
-
-    \item The camera-to-BEV transformation is more difficult because the camera
-          observes the three-dimensional scene through a two-dimensional
-          projection. A pixel location does not uniquely determine a
-          three-dimensional position without additional depth information and
-          knowledge of the camera calibration.
-
-    \item The transformation from image features to BEV features therefore uses
-          the camera's intrinsic parameters, the camera-to-vehicle
-          transformation, and an estimated or predicted depth distribution.
-          In lift--splat-based approaches, image features are lifted along
-          possible depth values and then projected, or splatted, into the
-          vehicle-centred BEV grid.
-
-    \item After both modalities have been converted to BEV feature maps, the
-          maps are spatially aligned and can be fused. In the BEVFusion
-          architecture used in this thesis, the camera and LiDAR BEV features
-          are combined by a fusion layer, after which a two-dimensional BEV
-          backbone processes the fused representation.
-
-    \item The fused BEV map is further processed by a convolutional backbone
-          and a feature pyramid neck. The backbone aggregates local and
-          larger-scale spatial context, while the feature pyramid combines
-          features at multiple resolutions. In the considered BEVFusion
-          implementation, these components correspond to the SECOND backbone
-          and the SECONDFPN neck.
-
-    \item The resulting dense representation can be written as a tensor
-          $\mathbf{F}\in\mathbb{R}^{B\times C\times H\times W}$, where $B$ is
-          the batch size, $C$ is the number of feature channels, and $H$ and
-          $W$ are the spatial dimensions of the BEV grid. Each spatial
-          location $(h,w)$ corresponds to a fixed region in the vehicle
-          coordinate system.
-
-    \item The BEV grid is determined by the selected point-cloud range and
-          voxel or cell size. If the horizontal range is
-          $[x_{\min},x_{\max}]\times[y_{\min},y_{\max}]$ and the cell size is
-          $(\Delta x,\Delta y)$, the grid resolution is
-          \[
-              W=\frac{x_{\max}-x_{\min}}{\Delta x},
-              \qquad
-              H=\frac{y_{\max}-y_{\min}}{\Delta y}.
-          \]
-          Thus, the spatial dimensions of the BEV feature map have a direct
-          geometric interpretation.
-
-    \item In addition to the learned BEV features, an occupancy map can be
-          constructed from the raw LiDAR points. It records whether, or how
-          many, LiDAR points fall within each BEV cell. This map provides
-          information about the spatial distribution of measured scene
-          structure and can be used during self-supervised pretraining for
-          masking, sampling, or loss weighting.
-
-    \item In this thesis, the BEV representation is the interface between
-          multi-sensor perception and JEPA pretraining. The fused BEV feature
-          map provides a spatially structured latent representation in which
-          masked regions can be predicted from visible context. Consequently,
-          the learned representation can be evaluated both as a pretraining
-          target and as an input to downstream 3D perception tasks.
-\end{itemize}
 
 % \section{Multi-Sensor Bird's-Eye-View Representation}\label{sec:bev}
 % \begin{itemize}
