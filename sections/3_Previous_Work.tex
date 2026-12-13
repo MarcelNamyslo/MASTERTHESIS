@@ -1,35 +1,399 @@
 \chapter{Previous Work}\label{sec:previous-work}
-% Structure: group papers, then compare along design axes (your comparison tables!), end with the gap.
-% Writing window: October (together with the background).
 
-\subsection{JEPA for Images}\label{sec:rw-image}
-% I-JEPA: ViT, multi-block masking (4 targets, 15-20% each), tokens removed, EMA, L2 in latent space.
-% CNN-JEPA: ResNet-50 with masked/sparse conv (re-zero after every layer), mask token,
-%           3x depthwise-separable conv predictor, no projector.
-% LeJEPA: no masking, augmented views, SIGReg, no predictor/EMA/stop-grad, one hyperparameter.
+This chapter reviews the research most closely related to the proposed
+camera--LiDAR BEVFusion-JEPA method. The discussion is organised around
+three connected areas:
 
-\subsection{Temporal JEPA}\label{sec:rw-temporal}
-% V-JEPA (2): 3D tubelets, spatio-temporal tube masking (~90%), 3D-RoPE,
-% V-JEPA 2-AC as action-conditioned world model.
+\begin{itemize}
+    \item multi-sensor perception and the construction of spatially aligned
+          BEV representations;
+    \item JEPA and related predictive representation-learning methods; and
+    \item self-supervised representation learning for autonomous-driving
+          data.
+\end{itemize}
 
-\subsection{JEPA for Autonomous Driving}\label{sec:rw-ad}
-% AD-L-JEPA: LiDAR, mask defined on BEV grid, points removed before encoder (disjoint context/target),
-%            separate ratios for empty/non-empty cells, cosine loss, VICReg per sample, fine-tuning eval.
-% AD-LiST-JEPA: spatio-temporal LiDAR, future BEV embeddings, occupancy completion & forecasting.
-% Le MuMo JEPA: multimodal fusion tokens, SIGReg > VICReg for multimodal fusion.
+The chapter then compares the reviewed methods along the design dimensions
+that are most relevant to this thesis, including context--target
+construction, information leakage, target encoders, prediction objectives,
+and anti-collapse regularisation. It concludes by identifying the gap
+addressed by the proposed framework.
 
-\subsection{Multi-Sensor BEV Perception and World Models}\label{sec:rw-bev}
-% BEVFusion: camera (Swin-T, LSS) + LiDAR (sparse conv) -> ConvFuser -> SECOND/FPN -> TransFusion head.
-% BEVFusion4D: LiDAR-guided view transformer + temporal deformable alignment.
-% BEVWorld: unified BEV latent space as world state.
+\begin{figure}[htbp]
+      \centering
+      \includegraphics[width=0.99\textwidth]{images/jepa+bevfusion.png}
+      \caption{Design space of the related work. The left pillar shows
+      JEPA-based methods that learn by predicting latent targets from partial
+      context. The right pillar shows BEVFusion methods that lift and fuse
+      camera and LiDAR features into a shared bird's-eye view. Both converge
+      on the same five design dimensions---context, target, masking, prediction,
+      and regularisation---whose concrete choices differ between methods. The
+      proposed camera--LiDAR BEVFusion-JEPA combines the BEV architecture with
+      the JEPA learning principle, making each design choice explicit.}
+      \label{fig:previous-work-map}
+\end{figure}
 
-\subsection{Comparative Analysis}\label{sec:rw-comparison}
-% Tables (already prepared in kick-off deck, slides 46/75/82/84):
-%   Encoder | masking location | masking type | ratio | leakage protection | predictor |
-%   target encoder | regularisation (+ where) | projector | loss | modality | evaluation protocol
-% Discuss the design axes in text; don't just show the table.
+\section{Multi-Sensor BEV Perception}
+\label{sec:rw-bev}
 
-\subsection{Research Gap}\label{sec:gap}
-% Spatio-temporal JEPA for camera(+LiDAR) automotive scenes is sparse compared to LiDAR-only;
-% no JEPA in a fused multimodal BEV space; anti-collapse strategies hardly compared systematically.
-% -> leads directly to the RQs in Sec. \ref{sec:rq}.
+\label{sec:rw-bev-representations}
+\begin{itemize}
+    \item The Fundamentals chapter introduced the general motivation for
+          representing camera and LiDAR observations in a common
+          bird's-eye-view coordinate system. This section focuses on how
+          previous perception methods implemented and extended this idea.
+    \item Camera-to-BEV methods must address an inherent ambiguity: an image
+          pixel determines a viewing ray, but it does not directly determine
+          the distance of the corresponding scene point. The camera branch
+          therefore estimates a distribution over candidate depths and uses
+          the camera calibration to map possible points along the ray into
+          vehicle coordinates.
+    \item LiDAR provides explicit three-dimensional measurements and can be
+          transformed into BEV features using voxelisation or sparse
+          convolutions. Camera and LiDAR features can consequently be aligned
+          on a common BEV grid before they are fused.
+    \item The main progression in the literature is from learned
+          camera-to-BEV lifting, through explicit depth supervision, to
+          multimodal BEV fusion. Lift--Splat--Shoot established the learned
+          lifting and splatting principle, BEVDepth introduced direct depth
+          supervision using projected LiDAR measurements, and BEVFusion
+          combined camera and LiDAR features in a shared BEV representation.
+    \item These methods establish the architectural foundation used by the
+          proposed work. The following subsections discuss their individual
+          contributions and explain how the resulting fused BEV representation
+          is repurposed for self-supervised JEPA pretraining.
+\end{itemize}
+
+\subsection{BEVFusion}
+\label{sec:rw-bevfusion}
+\begin{itemize}
+    \item \begin{center}
+    \includegraphics[width=0.5\textwidth]{images/bevfusion.png}
+\end{center}
+    \item BEVFusion combines camera and LiDAR observations after both
+          modalities have been transformed into a shared bird's-eye-view
+          coordinate system. Its architecture therefore separates
+          modality-specific encoding from multimodal fusion.
+    \item In the camera branch, an image backbone extracts image features.
+          A depth prediction layer estimates a probability distribution over
+          candidate depths for each image location. Using the camera
+          calibration, the features are lifted along the corresponding camera
+          rays and splatted into the vehicle-centred BEV grid.
+    \item The camera-to-BEV transformation is differentiable. Consequently,
+          when the model is trained for a supervised downstream task, the
+          task loss can propagate through the BEV encoder, the fusion layer,
+          and the lifting and splatting operation into the image and depth
+          prediction modules.
+    \item This indirect supervision allows the camera branch to learn depth
+          distributions that are useful for downstream perception. However,
+          the downstream loss does not necessarily enforce metrically correct
+          depth. Explicit depth-supervised methods such as BEVDepth address
+          this limitation by using projected LiDAR points as sparse depth
+          targets.
+    \item In parallel, the LiDAR branch transforms the point cloud into
+          learned spatial features, commonly using voxelisation and sparse
+          three-dimensional convolutions. These features are aggregated into
+          the same BEV grid as the camera features.
+    \item A fusion layer combines the camera BEV features and LiDAR BEV
+          features. The fused feature map is subsequently processed by a BEV
+          backbone and neck, which aggregate spatial context and produce
+          features at the resolutions required by the downstream task.
+    \item BEVFusion is relevant to this thesis because the JEPA objective is
+          applied to the fused BEV encoder rather than directly to raw images
+          or point clouds. The encoder can consequently learn a representation
+          that combines visual appearance with LiDAR geometry.
+    \item BEVFusion was originally designed as a supervised perception
+          architecture. The contribution of this thesis is not a new BEV
+          fusion operator, but the use of the fused BEV representation in a
+          self-supervised latent prediction framework.
+    \item This change removes the direct task-label signal used by supervised
+          BEVFusion. JEPA compares predicted and target representations, but
+          the target is itself produced by a learned encoder rather than being
+          a fixed depth measurement or an externally annotated object label.
+          The latent prediction loss therefore does not automatically provide
+          an explicit signal that a camera feature has been placed at its
+          metrically correct BEV location.
+    \item This distinction is central to the proposed method: BEVFusion
+          defines how camera and LiDAR information are transformed and
+          combined, while JEPA defines how the resulting fused BEV
+          representation is learned without downstream task labels. The exact
+          choice of frozen and trainable components determines whether the
+          JEPA gradient can reach the camera-to-BEV modules and is specified
+          in the Methodology chapter.
+    \item The exact BEVFusion components, pretrained modules, and freezing
+          decisions used in this thesis are described in the Methodology
+          chapter.
+\end{itemize}
+
+\subsection{Camera depth estimation for BEV construction}
+\label{sec:rw-depth}
+\begin{itemize}
+    \item Camera-based BEV construction requires an estimate of the depth of
+          image features before they can be lifted into three-dimensional
+          space and splatted onto the BEV grid.
+    \item The Lift--Splat principle extracts image features, predicts a
+          distribution over depth bins, lifts the features along camera rays,
+          and aggregates the resulting features into BEV cells.
+    \item BEVDepth improves this process by introducing explicit depth
+          supervision. LiDAR points are projected into the camera image plane
+          using sensor calibration and provide sparse depth targets for image
+          pixels.
+    \item More accurate depth estimates can improve the spatial placement of
+          camera features and consequently the quality of the fused BEV
+          representation. This is relevant because errors in the
+          camera-to-BEV transformation affect the features on which JEPA
+          pretraining operates.
+    \item BEVDepth is therefore an architectural and initialisation
+          precedent rather than a direct precedent for the proposed
+          self-supervised objective. The exact checkpoint and training or
+          freezing procedure used for the depth component are specified in
+          the Methodology chapter.
+\end{itemize}
+
+\subsection{Related BEV and world-model methods}
+\begin{itemize}
+    \item BEVFusion4D extends BEV representations across time using temporal
+          alignment and motion information. It demonstrates the importance of
+          temporally consistent BEV features for autonomous-driving tasks.
+    \item BEVWorld treats BEV as a latent representation of a driving scene
+          and is relevant to the broader world-model perspective.
+    \item These methods are related to the proposed work through their use of
+          spatially structured and, in some cases, temporally evolving BEV
+          representations. The present thesis focuses primarily on
+          self-supervised representation pretraining rather than on a complete
+          predictive world model.
+\end{itemize}
+
+\begin{figure}[htbp]
+      \centering
+      \includegraphics[width=0.99\textwidth]{images/bevfusion4d.png}
+      \caption{Overview of the BEVFusion4D architecture. The method extends
+      camera--LiDAR BEV fusion with temporal feature alignment and aggregation.
+      This illustrates the progression from single-frame multimodal BEV
+      representations toward temporally consistent scene representations.}
+      \label{fig:bevfusion4d}
+\end{figure}
+
+\section{JEPA for Images and Video}
+\label{sec:rw-jepa}
+
+\subsection{I-JEPA}
+\begin{itemize}
+    \item I-JEPA introduced image-based JEPA pretraining with a Vision
+          Transformer encoder. The context encoder receives visible image
+          regions, while a predictor estimates the representations of hidden
+          target regions.
+    \item The target regions are selected as image blocks. The prediction
+          objective is defined in latent space rather than in pixel space, so
+          the model is not required to reconstruct every low-level image
+          detail.
+    \item I-JEPA uses an EMA-updated target encoder and a latent-space
+          regression loss. Its central contribution is the use of semantic
+          prediction instead of pixel reconstruction.
+    \item I-JEPA establishes the general context--target principle used in
+          this thesis. It does not, however, address sparse LiDAR observations,
+          sensor calibration, or multimodal BEV fusion.
+\end{itemize}
+
+\subsection{CNN-JEPA}
+\begin{itemize}
+    \item CNN-JEPA adapts the JEPA principle to a convolutional encoder and
+          is therefore particularly relevant to spatial BEV feature maps.
+    \item Its design uses masked or sparse feature processing, a mask token,
+          and a convolutional predictor. Masked information is suppressed
+          throughout the encoder rather than being removed only at the input.
+    \item This design addresses information leakage. Ordinary convolutions
+          can propagate visible information into masked locations, allowing a
+          model to solve the prediction task through local feature copying
+          rather than through scene-level structure.
+    \item CNN-JEPA is therefore relevant to the proposed method because the
+          convolutional components of a BEV encoder can create the same
+          leakage problem. Mask placement and leakage protection are treated
+          as explicit design choices in this thesis.
+\end{itemize}
+
+\subsection{LeJEPA}
+\begin{itemize}
+    \item LeJEPA presents a simplified JEPA-style approach based primarily on
+          augmented views rather than spatial masking.
+    \item It uses SIGReg as a distributional regularisation mechanism and does
+          not rely on an EMA target encoder, stop-gradient, or a conventional
+          predictor in the same way as many earlier JEPA-style methods.
+    \item LeJEPA is relevant because it motivates distributional
+          regularisation as an alternative or complement to architectural
+          mechanisms for preventing representation collapse.
+    \item In contrast, the proposed method defines an explicit prediction
+          problem over hidden camera--LiDAR BEV features and must additionally
+          address spatial and modality-aware masking.
+\end{itemize}
+
+\subsection{V-JEPA and temporal extensions}
+\begin{itemize}
+    \item V-JEPA extends latent-space prediction from images to video. Video
+          observations are represented using spatio-temporal tokens or
+          tubelets, and spatial or temporal regions are masked from the
+          context.
+    \item The model predicts latent representations of hidden regions using
+          visible spatio-temporal context. High masking ratios encourage the
+          representation to capture temporal and scene structure rather than
+          merely copying local appearance.
+    \item Later V-JEPA work extends this idea toward predictive world models
+          and action-conditioned prediction. These methods demonstrate how
+          latent prediction can be used to model scene evolution over time.
+    \item These methods are relevant to a possible temporal extension of the
+          proposed BEV-JEPA framework. Applying the same principle to driving
+          data additionally requires temporal alignment, ego-motion
+          compensation, and consideration of independently moving objects.
+\end{itemize}
+
+\section{JEPA for Autonomous Driving}
+\label{sec:rw-ad}
+
+\subsection{AD-L-JEPA}
+\begin{itemize}
+    \item AD-L-JEPA applies JEPA-style pretraining to LiDAR data in an
+          autonomous-driving setting.
+    \item The masking is defined on a BEV grid, and points belonging to target
+          regions are removed before encoding. This creates disjoint context
+          and target information and reduces the possibility of information
+          leakage.
+    \item The method treats empty and non-empty BEV cells separately, uses a
+          cosine prediction loss, and applies VICReg-style regularisation.
+    \item AD-L-JEPA is one of the closest precedents for BEV-space JEPA. Its
+          main difference from this thesis is that it uses LiDAR alone rather
+          than a fused camera--LiDAR BEV representation.
+    \item Its treatment of BEV occupancy and disjoint context and target
+          inputs is particularly relevant when designing the masking strategy
+          for the proposed method.
+\end{itemize}
+
+\subsection{AD-LiST-JEPA}
+\begin{itemize}
+    \item AD-LiST-JEPA extends LiDAR-based JEPA to spatio-temporal inputs. It
+          learns future or temporally related BEV embeddings from available
+          context.
+    \item Its objectives include occupancy completion and forecasting, making
+          it relevant to predictive scene modelling for autonomous driving.
+    \item In contrast, the spatial version of the present thesis investigates
+          representation pretraining for a fused camera--LiDAR BEV encoder
+          rather than future LiDAR prediction.
+    \item If temporal experiments are included in this thesis, AD-LiST-JEPA
+          also provides a relevant comparison for temporal context
+          construction, frame alignment, and the distinction between spatial
+          completion and future prediction.
+\end{itemize}
+
+\subsection{Le MuMo JEPA}
+\begin{itemize}
+    \item Le MuMo JEPA investigates multimodal representation learning in a
+          shared latent space. Relationships between modalities become part
+          of the prediction and representation-learning problem.
+    \item Its analysis of SIGReg and alternative regularisers is relevant to
+          the choice of collapse-prevention mechanisms for multimodal
+          learning.
+    \item The proposed method differs in its use of a fused camera--LiDAR BEV
+          encoder, spatial BEV masking, and the specific BEVFusion
+          architecture.
+    \item The comparison is nevertheless important because a multimodal
+          model can suffer from modality collapse: it may retain useful
+          information overall while relying predominantly on one sensor and
+          discarding the other.
+\end{itemize}
+
+\section{Comparative Analysis}
+\label{sec:rw-comparison}
+
+\begin{itemize}
+    \item The reviewed methods all learn representations without requiring
+          manual labels for the pretraining objective, but they implement
+          this principle through different architectural and objective
+          choices.
+    \item These choices determine which information is preserved, whether
+          information can leak from visible to masked regions, and whether the
+          representation collapses or ignores one modality.
+    \item The comparison therefore focuses on design axes rather than only on
+          the headline results reported by each paper.
+\end{itemize}
+
+\subsection{Comparison dimensions}
+\begin{itemize}
+    \item \textbf{Input and representation:} image, video, LiDAR,
+          multimodal input, BEV representation, and fused or separate
+          modality features.
+    \item \textbf{Encoder:} Vision Transformer, convolutional encoder, sparse
+          convolutional encoder, BEVFusion-style encoder, or temporal
+          encoder.
+    \item \textbf{Context and target construction:} image-patch masking,
+          spatial BEV masking, temporal tube masking, modality masking,
+          augmented views, future observations, or disjoint context and target
+          inputs.
+    \item \textbf{Masking location and leakage protection:} raw input, image
+          tokens, latent features, or BEV grid; together with mask tokens,
+          sparse or masked convolutions, re-masking, or disjoint samples.
+    \item \textbf{Prediction architecture:} MLP, transformer predictor,
+          convolutional predictor, predictor with mask information, or no
+          explicit predictor.
+    \item \textbf{Target encoder:} shared encoder, separate target encoder,
+          EMA target encoder, stop-gradient, or fully symmetric architecture.
+    \item \textbf{Objective and regularisation:} MSE, cosine loss, latent-space
+          regression, VICReg, SIGReg, covariance or variance regularisation,
+          reconstruction loss, or contrastive loss.
+    \item \textbf{Evaluation protocol:} linear evaluation, fine-tuning,
+          downstream detection, occupancy prediction, forecasting, or direct
+          representation analysis.
+\end{itemize}
+
+\subsection{Interpretation of the comparison}
+\begin{itemize}
+    \item Image-based methods establish the general JEPA principle, but do
+          not address sparse LiDAR input or multimodal BEV fusion.
+    \item CNN-based JEPA methods highlight the importance of preventing
+          information leakage when masked features are processed by
+          convolutional networks.
+    \item LiDAR-based automotive methods demonstrate the value of
+          occupancy-aware BEV masking and disjoint context and target inputs,
+          but do not provide the same camera--LiDAR setting.
+    \item Multimodal methods motivate shared latent spaces and distributional
+          regularisation, while BEV perception methods provide the spatial
+          representation and fusion architecture.
+    \item The proposed method combines these ideas in a single camera--LiDAR
+          BEV pretraining framework and evaluates the resulting representation
+          through downstream perception tasks.
+\end{itemize}
+
+\section{Research Gap}
+\label{sec:gap}
+
+\begin{itemize}
+    \item Existing BEV perception methods demonstrate that camera and LiDAR
+          observations can be transformed into a shared, spatially structured
+          representation. BEVFusion is particularly relevant because it
+          provides an architecture for fusing camera and LiDAR features before
+          processing them with a shared BEV encoder. These methods are,
+          however, primarily designed and trained for supervised downstream
+          perception tasks.
+    \item Image- and video-based JEPA methods demonstrate that a model can
+          learn useful representations by predicting hidden or related
+          representations in latent space instead of reconstructing raw input
+          signals. They establish the general context--target principle, but
+          do not directly address sparse LiDAR observations, sensor
+          calibration, or fused camera--LiDAR BEV features.
+    \item Automotive JEPA methods reduce this gap by introducing BEV-space
+          masking, occupancy-aware targets, and temporal prediction for LiDAR
+          data. Their main limitation in relation to this thesis is that they
+          primarily study LiDAR-only or temporally structured settings rather
+          than a fused camera--LiDAR BEV encoder.
+    \item The interaction between modality-specific masking, spatial BEV
+          masking, convolutional information leakage, target-encoder design,
+          and anti-collapse regularisation therefore remains insufficiently
+          explored for multimodal BEV representation learning.
+    \item This thesis addresses this gap by studying a JEPA-style pretraining
+          framework built on a BEVFusion camera--LiDAR encoder. The framework
+          learns to predict hidden fused BEV representations from available
+          context and investigates the design choices required to obtain a
+          non-collapsed and transferable representation.
+    \item The resulting representation is evaluated primarily through
+          downstream perception and label-efficiency experiments. Using the
+          representation for scene retrieval and targeted annotation
+          selection is a related application, but its direct evaluation is
+          outside the scope of the present experiments.
+\end{itemize}

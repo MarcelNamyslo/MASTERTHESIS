@@ -33,6 +33,101 @@
 \end{itemize}
 
 
+
+
+\subsection{Normalisation}\label{sec:normalization}
+\begin{itemize}
+
+     \item das muss wahrscheinlich in methodology 
+     \item 
+    \item During training, the values produced by a neural network change as
+          the model parameters are updated. If these values become very large,
+          very small, or vary substantially between layers, optimisation can
+          become unstable. Normalisation layers address this problem by
+          re-scaling feature values to a more controlled range.
+
+    \item Different normalisation layers differ mainly in the dimensions over
+          which their statistics are computed. For a BEV feature map
+          $\mathbf{F}\in\mathbb{R}^{B\times C\times H\times W}$, the choice of
+          dimensions determines whether normalisation depends on the batch,
+          the spatial neighbourhood, or the feature channels at one location.
+
+
+%     \item \textbf{Batch normalisation (BN)} computes the mean and variance of
+%           each channel across the batch and, for convolutional feature maps,
+%           across the spatial dimensions. This makes the normalised features
+%           dependent on the other samples in the batch. BN is effective with
+%           sufficiently large and representative batch sizes, but can become
+%           less reliable when the batch size is small.
+
+%     \item \textbf{Channel-wise LayerNorm} computes the mean and variance across
+%           the feature channels at each spatial location independently. For a
+%           feature vector $\mathbf{F}_{b,:,h,w}\in\mathbb{R}^{C}$, it computes
+%           \[
+%               \mu_{b,h,w}
+%               =
+%               \frac{1}{C}\sum_{c=1}^{C}F_{b,c,h,w},
+%               \qquad
+%               \sigma^2_{b,h,w}
+%               =
+%               \frac{1}{C}\sum_{c=1}^{C}
+%               \left(F_{b,c,h,w}-\mu_{b,h,w}\right)^2,
+%           \]
+%           and normalises each channel according to
+%           \[
+%               \widetilde{F}_{b,c,h,w}
+%               =
+%               \frac{F_{b,c,h,w}-\mu_{b,h,w}}
+%               {\sqrt{\sigma^2_{b,h,w}+\varepsilon}}.
+%           \]
+%           Consequently, each spatial position is normalised independently,
+%           without using statistics from other samples or spatial locations.
+
+%     \item Channel-wise LayerNorm is useful when the batch size is small or when
+%           each spatial position should be treated independently. However, it
+%           also removes the original mean and scale information from each
+%           feature vector. A regulariser that analyses variance across spatial
+%           positions can therefore no longer observe this information directly
+%           after channel-wise LayerNorm.
+
+%     \item \textbf{Group normalisation (GN)} divides the channels into groups
+%           and computes statistics within each group for each sample. Like
+%           LayerNorm, it does not depend on batch statistics and is therefore
+%           suitable for small batch sizes. Unlike channel-wise LayerNorm, it
+%           normalises subsets of channels rather than all channels at a spatial
+%           position.
+
+%     \item The position of a normalisation layer in the network is therefore
+%           important. If the encoder output is channel-wise LayerNorm-normalised,
+%           a separate projection head may be required before applying a
+%           distributional regulariser such as SIGReg. The projection head can
+%           transform the features into a space whose mean and variance retain
+%           the information required by the regulariser.
+
+\end{itemize}
+
+
+
+% \subsection{Projection Heads}\label{sec:projection}
+% \begin{itemize}
+%       \item das muss wahrscheinlich auch in methodology, da wir sigreg nicht nutzen ist das nicht mehr relevant 
+% %     \item A projection head is a small network appended after the
+% %           encoder, typically one or two linear layers with
+% %           normalisation and activation in between.
+
+% %     \item Its purpose is to decouple the encoder representation
+% %           from the space in which the training objective operates.
+% %           The encoder can retain richer features, while the
+% %           projection head maps them into a space suited to the
+% %           loss function.
+
+% %     \item In self-supervised learning, this separation is important
+% %           because the pretraining objective may require different
+% %           properties than the downstream task. After pretraining,
+% %           the projection head is discarded and only the encoder
+% %           is kept.
+% \end{itemize}
+
 \subsection{Overview}\label{sec:method-overview}
 % Figure: full architecture (frozen input encoders -> masking -> BEV encoder -> predictor -> loss;
 % target path). Show what is frozen / trainable and how the loss flows.
